@@ -273,7 +273,7 @@ td.best{background:var(--ok-soft);font-weight:650}
       </div>
       <p class="note" id="sDroits"></p>
     </div>
-    <div class="auto"><b>Réglé automatiquement :</b> rémunération optimisée, meilleure option entre ARE maintenue et ARCE, ACRE demandée, paiement des clients à 30 jours, TVA en franchise puis bascule au seuil, barèmes 2026. Tout est modifiable en mode expert.</div>
+    <div class="auto"><b>Réglé automatiquement :</b> rémunération optimisée, meilleure option entre ARE maintenue (avec ou sans rémunération en année 1) et ARCE, trésorerie de sécurité de 3 000 €, ACRE demandée, paiement des clients à 30 jours, TVA en franchise puis bascule au seuil, barèmes 2026. Tout est modifiable en mode expert.</div>
   </div>
   <div data-expert style="display:flex;flex-direction:column;gap:6px">
   <p class="inputs-hint">Vos hypothèses : une section ouverte à la fois, les résultats se mettent à jour à droite.</p>
@@ -349,6 +349,11 @@ td.best{background:var(--ok-soft);font-weight:650}
         <label class="f"><span class="lt">Bénéfice distribué (%)</span><input type="number" data-k="distrib" min="0" max="100" step="10"></label>
         <label class="f"><span class="lt">Imposition des dividendes</span><select data-k="divTax"><option value="auto">La plus favorable</option><option value="pfu">Flat tax (PFU)</option><option value="bareme">Barème progressif</option></select></label>
       </div>
+      <label class="f"><span class="lt">Bénéfice de l’année 1</span>
+        <select data-k="reportBenef"><option value="dividendes">Distribué en dividendes</option><option value="remuneration">Conservé pour l’année 2</option></select>
+        <span class="h">Distribué : dividendes versés en juin de l’année 2. Conservé : pas de dividendes, la trésorerie finance une rémunération plus élevée en année 2.</span></label>
+      <label class="f"><span class="lt">Trésorerie de sécurité (€)</span><input type="number" data-k="tresoSecu" step="500" min="0">
+        <span class="h">La société garde au moins ce montant en banque : l’optimisation réduit dividendes puis rémunération si besoin. 0 = aucune contrainte.</span></label>
       <p class="note">Mode IS uniquement. Dividendes de l'exercice N versés en juin N+1.</p>
     </div>
   </details>
@@ -470,7 +475,8 @@ td.best{background:var(--ok-soft);font-weight:650}
                 <li>ARE maintenue : allocation mensuelle (30 jours) moins 70 % de la rémunération déclarée, cumul plafonné à 60 % des droits restants à la création. ARCE : 60 % des droits restants, en deux versements. Montants nets de la retenue retraite (3 % du SJR) et, pour l’ARE, de la CSG-CRDS. Les deux sont imposables.</li>
                 <li>Droits au chômage estimés : la meilleure des formules 40,4 % du SJR + 13,18 € et 57 % du SJR, au minimum 32,13 € et au plus 75 % du SJR ; durée = jours travaillés × 0,75, plafonnée à 15 mois après une rupture conventionnelle signée depuis le 1er septembre 2026 (moins de 55 ans). Dégressivité de 30 % au 7e mois pour les allocations élevées.</li>
                 <li>Dividendes : la part au-delà de 10 % du capital et du compte courant supporte les cotisations TNS. Flat tax 2026 : 12,8 % d'impôt et 18,6 % de prélèvements sociaux.</li>
-                <li>Optimisation : rémunération qui maximise votre revenu net de chaque exercice, sans valoriser la retraite ni la trésorerie laissée dans la société.</li>
+                <li>Optimisation : rémunération qui maximise votre revenu net de chaque exercice, sans valoriser la retraite. Une trésorerie de sécurité peut être imposée : dividendes puis rémunération sont réduits pour que la société ne descende jamais sous ce montant, sauf au démarrage si l’apport est insuffisant.</li>
+                <li>Report du bénéfice de l’année 1 : il reste en réserve (après IS) et finance une rémunération plus élevée en année 2. Si cette rémunération dépasse le bénéfice de l’année 2, le déficit est reportable sur les bénéfices suivants. L’IS déjà payé n’est pas récupéré.</li>
                 <li>Option IR : SARL de moins de 5 ans sous conditions, 5 exercices au plus ; bénéfice imposé chez les associés, prélevé ou non.</li>
                 <li>IS payé en avril suivant (sans acomptes), TVA reversée le mois suivant l'encaissement, exercices de 12 mois. Pas de plafonnement du quotient familial.</li>
                 <li>Conseil juridique : sans être avocat, la consultation juridique doit rester accessoire à l'activité principale (DPO, conformité).</li>
@@ -641,7 +647,7 @@ const SIM = (() => {
     let dot = 0;
     if (resNet > 0 && ctx.reserve < resMax) dot = Math.min(0.05 * resNet, resMax - ctx.reserve);
     const distribuable = Math.max(0, ctx.ran + resNet - dot);
-    const D = distribuable * clamp(inp.distrib, 0, 100) / 100;
+    const D = Math.min(distribuable * clamp(inp.distrib, 0, 100) / 100, ctx.capD == null ? Infinity : ctx.capD);
     const Dg = D * ctx.s;
     const seuil = p.seuilDiv / 100 * (inp.capital * ctx.s + inp.cca);
     const Dex = Math.max(0, Dg - seuil);
@@ -678,14 +684,17 @@ const SIM = (() => {
   function optimiseIS(ctx) {
     const p = ctx.p;
     const costAt = N => N + cotSalaire(N, p, ctx.acre).total;
+    // Budget : bénéfice de l'année + réserves mobilisables (report du bénéfice de l'année 1)
+    const budget = ctx.RAR + (ctx.extra || 0);
     let Nmax = 0;
-    if (costAt(0) < ctx.RAR) {
-      let a = 0, b = Math.max(0, ctx.RAR);
-      for (let i = 0; i < 40; i++) { const m = (a + b) / 2; if (costAt(m) <= ctx.RAR) a = m; else b = m; }
+    if (costAt(0) < budget) {
+      let a = 0, b = Math.max(0, budget);
+      for (let i = 0; i < 40; i++) { const m = (a + b) / 2; if (costAt(m) <= budget) a = m; else b = m; }
       Nmax = a;
     }
-    const Nmin = Math.max(0, ctx.remMin || 0);
-    const top = Math.max(Nmax, Nmin);
+    const capN = ctx.capN == null ? Infinity : ctx.capN;
+    const Nmin = Math.min(Math.max(0, ctx.remMin || 0), capN);
+    const top = Math.min(Math.max(Nmax, Nmin), capN);
     let best = null;
     const tryN = N => { const r = evalIS(N, ctx); if (!best || r.netPerso > best.netPerso + 0.005) best = r; };
     const step = Math.max(25, (top - Nmin) / 160);
@@ -762,7 +771,7 @@ const SIM = (() => {
   }
   const persoMois = (inp, y) => sum(inp.chargesPerso.map(c => +c.montant || 0)) * Math.pow(1 + inp.inflation / 100, y);
 
-  function simulate(inp, scen, regime, chomage) {
+  function simulateCore(inp, scen, regime, chomage, ov) {
     const p = norm(inp.params);
     const pr = prepare(inp, p, scen);
     const capDroits = Math.max(0, inp.aj * inp.joursRestants);
@@ -779,7 +788,11 @@ const SIM = (() => {
     for (let y = 0; y < 3; y++) {
       const sl = a => sum(a.slice(12 * y, 12 * y + 12));
       const CA = pr.caY[y], CH = sl(pr.chPL), RAR = CA - CH;
-      const ctx = { p, inp, RAR, acre: !!inp.acre && y === 0, loss, ran, reserve, cap, arceY: sl(arceM), s, remMin: inp.remMin, y };
+      const report = regime === 'IS' && inp.reportBenef === 'remuneration';
+      const ctx = { p, inp, RAR, acre: !!inp.acre && y === 0, loss, ran, reserve, cap, arceY: sl(arceM), s, remMin: inp.remMin, y,
+        extra: report && y >= 1 ? Math.max(0, ran) : 0,
+        capN: ov ? ov.capN[y] : Infinity,
+        capD: Math.min(ov ? ov.capD[y] : Infinity, report && y === 0 ? 0 : Infinity) };
       let r;
       if (regime === 'IS') r = inp.remMode === 'manuel' ? evalIS((+inp.remManuel[y] || 0) * 12, ctx) : (inp.remMode === 'are' && y === 0) ? evalIS(0, ctx) : optimiseIS(ctx);
       else r = evalIR(ctx);
@@ -816,6 +829,46 @@ const SIM = (() => {
         cash, are: Y.areArr[i], arce: arceM[m], divNet, inc, chPerso: Y.chargesPersoM, solde, cumP, liable: pr.liable[m] });
     }
     return { years, months, pr, regime, scen, chomage, p };
+  }
+
+  // Trésorerie de sécurité : on réduit les versements (dividendes puis rémunération) tant que la société descend sous le seuil
+  function simulate(inp, scen, regime, chomage) {
+    const ov = { capN: [Infinity, Infinity, Infinity], capD: [Infinity, Infinity, Infinity] };
+    let r = simulateCore(inp, scen, regime, chomage, ov);
+    const seuil = +inp.tresoSecu || 0;
+    r.seuil = seuil;
+    if (regime !== 'IS' || seuil <= 0) return r;
+    const manuel = inp.remMode === 'manuel';
+    let reduit = false;
+    for (let it = 0; it < 40; it++) {
+      let fixed = false;
+      for (const mo of r.months) {
+        const short = seuil - mo.cash;
+        if (short <= 1) continue;
+        const y = Math.floor(mo.m / 12), i = mo.m % 12;
+        const levers = [];
+        for (let yy = y; yy >= 0; yy--) {
+          if (yy >= 1 && (yy < y || i >= 5)) levers.push({ t: 'D', e: yy - 1 });
+          if (!manuel && !(inp.remMode === 'are' && yy === 0)) levers.push({ t: 'N', y: yy, part: yy < y ? 1 : (i + 1) / 12 });
+        }
+        for (const L of levers) {
+          if (L.t === 'D') {
+            const D = r.years[L.e].D;
+            if (D > 1) { ov.capD[L.e] = Math.max(0, D - short - 1); fixed = true; break; }
+          } else {
+            const N = r.years[L.y].N;
+            if (N > 1) { ov.capN[L.y] = Math.max(0, N - short / L.part / 1.4 - 10); fixed = true; break; }
+          }
+        }
+        if (fixed) break;
+      }
+      if (!fixed) break;
+      reduit = true;
+      r = simulateCore(inp, scen, regime, chomage, ov);
+      r.seuil = seuil;
+    }
+    r.reduitTreso = reduit;
+    return r;
   }
 
   // CA annuel nécessaire pour couvrir les charges personnelles (année « de croisière »)
@@ -878,7 +931,7 @@ const DEFAULTS = {
     { label: 'Site web', montant: 800, freq: 'unique', tva: 20 }
   ],
   inflation: 2,
-  remMode: 'opti', remManuel: [1200, 2500, 3000], remMin: 0, distrib: 100, divTax: 'auto',
+  remMode: 'opti', remManuel: [1200, 2500, 3000], remMin: 0, distrib: 100, divTax: 'auto', reportBenef: 'dividendes', tresoSecu: 3000,
   acre: true, chomage: 'ARE', aj: 75, joursRestants: 456, areDebut: 1, sjr: 0,
   droitChomage: 'oui', finContrat: 'rc', age55: 'non', ancienBrut: 4000, moisTravailles: 24, moisIndemnises: 0,
   parts: 1,
@@ -1049,6 +1102,18 @@ function segs() {
     });
   }
 }
+const STRATS = {
+  ARE: { chomage: 'ARE', remMode: 'opti', reportBenef: 'dividendes', label: 'ARE maintenue' },
+  ARE0: { chomage: 'ARE', remMode: 'are', reportBenef: 'dividendes', label: 'ARE sans rémunération en année 1 (bénéfice distribué)' },
+  ARE0R: { chomage: 'ARE', remMode: 'are', reportBenef: 'remuneration', label: 'ARE sans rémunération en année 1 (bénéfice reporté sur l’année 2)' },
+  ARCE: { chomage: 'ARCE', remMode: 'opti', reportBenef: 'dividendes', label: 'ARCE' },
+  aucune: { chomage: 'aucune', remMode: 'opti', reportBenef: 'dividendes', label: 'sans allocation' }
+};
+function stratInput(k) {
+  const c = STRATS[k];
+  if (S.remMode === 'manuel' && c.remMode === 'opti') return Object.assign({}, S, { reportBenef: c.reportBenef });
+  return Object.assign({}, S, { remMode: c.remMode, reportBenef: c.reportBenef });
+}
 function applyMode() {
   document.body.classList.toggle('mode-simple', view.mode === 'simple');
   document.body.classList.toggle('mode-expert', view.mode === 'expert');
@@ -1072,19 +1137,20 @@ $('#sPerso').oninput = e => {
 /* Mode simplifié : choix automatiques (droits au chômage, meilleure stratégie) */
 function autoSimple() {
   const p = SIM.norm(S.params);
-  if (S.droitChomage === 'non') { S.chomage = 'aucune'; if (S.remMode === 'are') S.remMode = 'opti'; return null; }
+  if (S.droitChomage === 'non') { S.chomage = 'aucune'; if (S.remMode === 'are') S.remMode = 'opti'; S.reportBenef = 'dividendes'; return null; }
   const dr = SIM.droitsChomage(S, p);
   S.aj = dr.aj; S.sjr = Math.round(dr.sjr * 100) / 100;
   if (S.age55 !== 'oui') S.joursRestants = dr.jours;
-  const cands = [{ chomage: 'ARE', remMode: 'opti' }, { chomage: 'ARE', remMode: 'are' }];
-  if (S.acre) cands.push({ chomage: 'ARCE', remMode: 'opti' });
+  const cands = ['ARE', 'ARE0', 'ARE0R'].concat(S.acre ? ['ARCE'] : []);
+  if (S.remMode === 'manuel') S.remMode = 'opti';
   let best = null;
-  for (const c of cands) {
-    const r = SIM.simulate(Object.assign({}, S, c), 'real', view.reg, c.chomage);
+  for (const k of cands) {
+    const c = STRATS[k];
+    const r = SIM.simulate(Object.assign({}, S, { remMode: c.remMode, reportBenef: c.reportBenef }), 'real', view.reg, c.chomage);
     const t = r.years.reduce((a, y) => a + y.netPerso, 0);
     if (!best || t > best.t) best = { c, t };
   }
-  S.chomage = best.c.chomage; S.remMode = best.c.remMode;
+  S.chomage = best.c.chomage; S.remMode = best.c.remMode; S.reportBenef = best.c.reportBenef;
   return dr;
 }
 
@@ -1118,8 +1184,8 @@ function compute() {
   const scens = { pess: SIM.simulate(S, 'pess', view.reg, S.chomage), real: SIM.simulate(S, 'real', view.reg, S.chomage), opt: SIM.simulate(S, 'opt', view.reg, S.chomage) };
   const regs = { IS: SIM.simulate(S, view.scen, 'IS', S.chomage), IR: SIM.simulate(S, view.scen, 'IR', S.chomage) };
   const remOpt = S.remMode === 'manuel' ? S : Object.assign({}, S, { remMode: 'opti' });
-  const choms = { ARE: SIM.simulate(remOpt, view.scen, view.reg, 'ARE'), ARE0: SIM.simulate(Object.assign({}, S, { remMode: 'are' }), view.scen, view.reg, 'ARE'),
-    ARCE: SIM.simulate(remOpt, view.scen, view.reg, 'ARCE'), aucune: SIM.simulate(remOpt, view.scen, view.reg, 'aucune') };
+  const choms = {};
+  for (const [k, c] of Object.entries(STRATS)) choms[k] = SIM.simulate(stratInput(k), view.scen, view.reg, c.chomage);
   const pm = SIM.pointMort(S, view.reg);
   LAST = { main, scens, regs, choms, pm };
   saveState();
@@ -1136,21 +1202,19 @@ function compute() {
 
 function renderVerdict(regs, choms) {
   const opts = [];
-  const lab = { ARE: 'ARE maintenue', ARE0: 'ARE sans rémunération en année 1', ARCE: 'ARCE', aucune: 'sans allocation' };
   const tot3 = r => r.years.reduce((a, y) => a + y.netPerso, 0);
+  const keys = S.chomage === 'aucune' ? ['aucune'] : ['ARE', 'ARE0', 'ARE0R', 'ARCE'];
   for (const reg of ['IS', 'IR']) {
-    const keys = S.chomage === 'aucune' ? ['aucune'] : ['ARE', 'ARE0', 'ARCE'];
     for (const k of keys) {
       if (k === 'ARCE' && !S.acre) continue;
-      if (k === 'ARE0' && reg === 'IR') continue;
-      const inp = k === 'ARE0' ? Object.assign({}, S, { remMode: 'are' }) : (S.remMode === 'manuel' ? S : Object.assign({}, S, { remMode: 'opti' }));
-      const r = reg === view.reg ? (choms[k] || SIM.simulate(inp, view.scen, reg, k === 'ARE0' ? 'ARE' : k)) : SIM.simulate(inp, view.scen, reg, k === 'ARE0' ? 'ARE' : k);
+      if ((k === 'ARE0' || k === 'ARE0R') && reg === 'IR') continue;
+      const r = reg === view.reg && choms[k] ? choms[k] : SIM.simulate(stratInput(k), view.scen, reg, STRATS[k].chomage);
       opts.push({ reg, k, r, t: tot3(r) });
     }
   }
   opts.sort((a, b) => b.t - a.t);
   const b = opts[0], sc = { pess: 'pessimiste', real: 'réaliste', opt: 'optimiste' }[view.scen];
-  $('#verdict').innerHTML = `<span class="tag">Meilleure combinaison</span><span><b>${b.reg === 'IS' ? 'IS' : 'Option IR'}${b.k === 'aucune' ? '' : ' + ' + lab[b.k]}</b> · ${eur(b.r.years[0].netMois)} nets / mois en année 1, ${eur(b.t / 36)} en moyenne sur 3 ans (scénario ${sc})${opts[1] ? ` · ${eur(b.t - opts[1].t)} de plus sur 3 ans que l’option suivante` : ''}.</span>`;
+  $('#verdict').innerHTML = `<span class="tag">Meilleure combinaison</span><span><b>${b.reg === 'IS' ? 'IS' : 'Option IR'}${b.k === 'aucune' ? '' : ' + ' + STRATS[b.k].label}</b> · ${eur(b.r.years[0].netMois)} nets / mois en année 1, ${eur(b.t / 36)} en moyenne sur 3 ans (scénario ${sc})${opts[1] ? ` · ${eur(b.t - opts[1].t)} de plus sur 3 ans que l’option suivante` : ''}.</span>`;
 }
 
 function renderKpis(r, pm) {
@@ -1167,7 +1231,7 @@ function renderKpis(r, pm) {
   let aEnc = 0;
   for (let m = Math.max(0, M - pr.delay); m < M; m++) aEnc += pr.ca[m] * (pr.liable[m] ? 1 + r.p.tvaTaux / 100 : 1);
   k.push({ t: 'Trésorerie société · fin année 3', v: eur(end), cls: end < 0 ? 'neg' : '',
-    s: (minCash.cash < 0 ? `Apport supplémentaire à prévoir : ${eur(-minCash.cash)} (point bas en ${moisLabel(minCash.m)})` : `Point bas : ${eur(minCash.cash)} en ${moisLabel(minCash.m)}`) +
+    s: (minCash.cash < (r.seuil || 0) - 1 ? `Apport supplémentaire à prévoir : ${eur((r.seuil || 0) - minCash.cash)} (point bas en ${moisLabel(minCash.m)}${r.seuil ? ', pour garder ' + eur(r.seuil) : ''})` : `Point bas : ${eur(minCash.cash)} en ${moisLabel(minCash.m)}`) +
       (aEnc > 0.5 ? ` · plus ${eur(aEnc)} de factures à encaisser` : '') });
   $('#kpis').innerHTML = k.map(x => `<div class="kpi"><div class="t">${x.t}</div><div class="v ${x.cls || ''}">${x.v}</div><div class="s">${x.s}</div></div>`).join('');
 }
@@ -1194,6 +1258,8 @@ function renderAlerts(r) {
   if (S.chomage === 'ARCE' && !S.acre) a.push(['warn', 'L’ARCE suppose d’avoir obtenu l’ACRE : cochez-la ou choisissez l’ARE maintenue.']);
   if (r.regime === 'IS' && r.years.some(y => y.trimestres < 4)) a.push(['info', `Retraite : seulement ${r.years.map(y => y.trimestres).join(' / ')} trimestres validés selon les années. Une rémunération minimale dans la section 4 permet de viser 4 trimestres.`]);
   if (r.regime === 'IS' && r.years.some(y => y.Dex > 0)) a.push(['info', 'Une partie des dividendes dépasse 10 % du capital et du compte courant : elle supporte les cotisations TNS. Augmenter le capital ou le compte courant réduit cet effet.']);
+  if (r.reduitTreso) a.push(['info', `Trésorerie de sécurité : les versements ont été réduits pour que la société garde au moins ${eur(r.seuil)} en banque. Le reste est conservé en réserve.`]);
+  if (r.regime === 'IS' && S.reportBenef === 'remuneration') a.push(['info', 'Bénéfice de l’année 1 conservé : aucun dividende sur l’année 1, la trésorerie accumulée finance la rémunération des années suivantes.']);
   if (r.regime === 'IR') a.push(['info', 'Option IR : possible pour une SARL de moins de 5 ans sous conditions, pendant 5 exercices au plus.']);
   const rank = { danger: 0, warn: 1, info: 2 };
   a.sort((x, y) => rank[x[0]] - rank[y[0]]);
@@ -1225,7 +1291,7 @@ function rowsFor(regime) {
     add('Dividendes versés au gérant (en N+1)', y => y.Dg, { cls: 'sep' });
     add('dont soumis aux cotisations TNS', y => y.Dex, { cls: 'sub', hideZero: true });
     add('Cotisations sur dividendes', y => -y.cotDiv, { hideZero: true });
-    add('Conservé dans la société', y => y.resNet - y.D, { cls: 'sub' });
+    add('Conservé dans la société (ou réserves utilisées)', y => y.resNet - y.D, { cls: 'sub' });
   } else {
     add('Bénéfice (quote-part du gérant)', y => y.Pg, { cls: 'sep' });
     add('Cotisations sociales TNS', y => -y.cot.total);
@@ -1276,7 +1342,7 @@ function fillTable(el, r, rowsDef, noTotal) {
     const fm = row.fmt || eur;
     const isNum = typeof vals[0] === 'number';
     const total = isNum && !/mensuel|\/ mois|Trimestres|Jours/.test(row.label) ? vals.reduce((a, b) => a + b, 0) : null;
-    h += `<tr class="${row.cls || ''}"><td>${row.label}</td>` + vals.map(v => `<td class="${isNum && v < -0.5 && /Résultat|Reste|net|Bénéfice/.test(row.label) ? 'neg' : ''}">${fm(v)}</td>`).join('') +
+    h += `<tr class="${row.cls || ''}"><td>${row.label}</td>` + vals.map(v => `<td class="${isNum && v < -0.5 && /^(Résultat|Reste|Revenu net|Bénéfice)/.test(row.label) ? 'neg' : ''}">${fm(v)}</td>`).join('') +
       (noTotal ? '' : `<td>${total == null ? (/Jours/.test(row.label) ? num(vals.reduce((a, b) => a + b, 0)) : '') : fm(total)}</td>`) + '</tr>';
   }
   el.innerHTML = h + '</tbody>';
@@ -1308,7 +1374,7 @@ function renderCompare(scens, regs, choms) {
     [['CA sur 3 ans', 'ca'], ['Revenu net 3 ans', 'net'], ['Net / mois, an 1', 'y1'], ['Reste à vivre, an 1', 'rav1'], ['Tréso au plus bas', 'minCash']]);
   cmpTable($('#tblReg'), [{ name: 'IS', r: regs.IS }, { name: 'Option IR', r: regs.IR }],
     [['Revenu net 3 ans', 'net', true], ['Net / mois moyen', 'mois', true], ['Net / mois, an 1', 'y1', true], ['Tréso au plus bas', 'minCash']]);
-  cmpTable($('#tblChom'), [{ name: 'ARE + rém.', r: choms.ARE }, { name: 'ARE 0 € an 1', r: choms.ARE0 }, { name: 'ARCE', r: choms.ARCE }, { name: 'Aucune', r: choms.aucune }],
+  cmpTable($('#tblChom'), [{ name: 'ARE<br>+ rém.', r: choms.ARE }, { name: '0 € an 1<br>dividendes', r: choms.ARE0 }, { name: '0 € an 1<br>report an 2', r: choms.ARE0R }, { name: 'ARCE', r: choms.ARCE }],
     [['Revenu net 3 ans', 'net', true], ['Net / mois, an 1', 'y1', true], ['Reste à vivre, an 1', 'rav1', true], ['Tréso au plus bas', 'minCash', true]]);
   if (!window.Chart) return;
   const mini = (key, canvas, series) => {
@@ -1321,7 +1387,7 @@ function renderCompare(scens, regs, choms) {
   };
   mini('cs', '#chScen', [['Pessimiste', scens.pess, '#9aa8ba'], ['Réaliste', scens.real, '#1f3a5f'], ['Optimiste', scens.opt, '#0f6e6a']]);
   mini('cr', '#chReg', [['IS', regs.IS, '#1f3a5f'], ['Option IR', regs.IR, '#c9822b']]);
-  mini('cc', '#chChom', [['ARE + rémunération', choms.ARE, '#1f3a5f'], ['ARE, 0 € en année 1', choms.ARE0, '#c9822b'], ['ARCE', choms.ARCE, '#0f6e6a'], ['Aucune', choms.aucune, '#9aa8ba']]);
+  mini('cc', '#chChom', [['ARE + rémunération', choms.ARE, '#1f3a5f'], ['0 € an 1, dividendes', choms.ARE0, '#c9822b'], ['0 € an 1, report an 2', choms.ARE0R, '#7a5195'], ['ARCE', choms.ARCE, '#0f6e6a']]);
 }
 
 function renderMonths(r) {
@@ -1385,6 +1451,7 @@ function renderPrintHyp() {
     <li>Scénarios : pessimiste ${S.scen.pess.j} % de jours et ${S.scen.pess.t} % de TJM · optimiste +${S.scen.opt.j} % et +${S.scen.opt.t} %</li>
     <li>Charges pro récurrentes ≈ ${eur(proAn)} / an, plus ${eur(unique)} au démarrage · inflation ${S.inflation} %</li>
     <li>Charges personnelles ${eur(S.chargesPerso.reduce((a, c) => a + (+c.montant || 0), 0))} / mois · ${S.parts} part(s) fiscale(s)</li>
+    <li>Trésorerie de sécurité ${eur(S.tresoSecu)} · bénéfice de l’année 1 ${S.reportBenef === 'remuneration' ? 'conservé pour la rémunération de l’année 2' : 'distribué en dividendes'}</li>
     <li>Rémunération ${S.remMode === 'manuel' ? 'fixée à ' + S.remManuel.map(v => eur(v)).join(' / ') + ' nets / mois' : (S.remMode === 'are' ? 'nulle en année 1 puis optimisée' : 'optimisée') + (S.remMin ? ' (minimum ' + eur(S.remMin) + ' / an)' : '')} · bénéfice distribué ${S.distrib} %</li>
     <li>ACRE ${S.acre ? 'demandée' : 'non demandée'} · allocation : ${ch} (${eur(S.aj, 1)} bruts / jour, ${S.joursRestants} jours restants, premier versement après ${S.areDebut} mois) · fin de contrat : ${S.finContrat === 'rc' ? 'rupture conventionnelle' : 'autre'}</li>
   </ul>`;
