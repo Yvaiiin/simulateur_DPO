@@ -42,6 +42,8 @@ header.top .actions button:hover{border-color:#fff}
 /* Panneau des saisies */
 aside.inputs{min-height:0;overflow-y:auto;background:#fff;border-right:1px solid var(--line);padding:10px 12px 20px;display:flex;flex-direction:column;gap:6px}
 .inputs-hint{font-size:11.5px;color:var(--muted);margin:2px 2px 4px}
+.inputs-hint.save{color:var(--ok);margin-bottom:0}
+.inputs-hint.save::before{content:"● ";font-size:9px;vertical-align:1px}
 .simple{display:flex;flex-direction:column;gap:10px}
 .sblock{border:1px solid var(--line);border-radius:var(--radius);padding:10px 12px;display:flex;flex-direction:column;gap:9px}
 .sblock h3{margin:0;font-size:13.5px}
@@ -236,6 +238,7 @@ td.best{background:var(--ok-soft);font-weight:650}
 
 <main class="layout">
 <aside class="inputs" id="inputs">
+  <p class="inputs-hint save" id="saveInfo"></p>
   <div class="simple" data-simple>
     <p class="inputs-hint">L’essentiel en quelques champs. Les résultats se mettent à jour à droite.</p>
     <div class="sblock">
@@ -931,8 +934,37 @@ const PARAM_DEFS = [
 ];
 
 const clone = o => JSON.parse(JSON.stringify(o));
-let S = clone(DEFAULTS);
-let view = { scen: 'real', reg: 'IS', mode: 'expert' };
+/* Mémoire du navigateur : derniers paramètres saisis */
+const STORE_KEY = 'simulateur-sarl-dpo';
+const VIEW_DEFAULT = { scen: 'real', reg: 'IS', mode: 'expert' };
+// Fusion avec les valeurs par défaut : un champ ajouté dans une future version garde sa valeur par défaut
+function mergeDefaults(def, saved) {
+  if (Array.isArray(def)) return Array.isArray(saved) ? saved : def;
+  if (def && typeof def === 'object') {
+    const out = {};
+    for (const k of Object.keys(def)) out[k] = (saved && k in saved) ? mergeDefaults(def[k], saved[k]) : clone(def[k]);
+    return out;
+  }
+  return (saved === undefined || saved === null || typeof saved !== typeof def) ? def : saved;
+}
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORE_KEY);
+    if (!raw) return null;
+    const o = JSON.parse(raw);
+    return { S: mergeDefaults(DEFAULTS, o.S || {}), view: mergeDefaults(VIEW_DEFAULT, o.view || {}), at: o.at };
+  } catch (e) { return null; }
+}
+let saveOk = true;
+function saveState() {
+  try { localStorage.setItem(STORE_KEY, JSON.stringify({ S, view, at: Date.now() })); saveOk = true; }
+  catch (e) { saveOk = false; }
+  const el = document.getElementById('saveInfo');
+  if (el) el.textContent = saveOk ? 'Vos paramètres sont enregistrés dans ce navigateur.' : 'Ce navigateur ne permet pas d’enregistrer vos paramètres.';
+}
+const saved = loadState();
+let S = saved ? saved.S : clone(DEFAULTS);
+let view = saved ? saved.view : clone(VIEW_DEFAULT);
 let LAST = null;
 const charts = {};
 
@@ -1090,6 +1122,7 @@ function compute() {
     ARCE: SIM.simulate(remOpt, view.scen, view.reg, 'ARCE'), aucune: SIM.simulate(remOpt, view.scen, view.reg, 'aucune') };
   const pm = SIM.pointMort(S, view.reg);
   LAST = { main, scens, regs, choms, pm };
+  saveState();
   renderVerdict(regs, choms);
 
   renderKpis(main, pm);
@@ -1414,7 +1447,19 @@ $('#cview').addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse'
 $('#cview').addEventListener('pointerup', e => { if (sx != null && Math.abs(e.clientX - sx) > 60) go(slide + (e.clientX < sx ? 1 : -1)); sx = null; });
 go(0);
 $('#btnCsv').onclick = exportCsv;
-$('#btnReset').onclick = () => { S = clone(DEFAULTS); renderLists(); bindInputs(); compute(); };
+$('#btnReset').onclick = () => {
+  if (!confirmReset()) return;
+  try { localStorage.removeItem(STORE_KEY); } catch (e) {}
+  S = clone(DEFAULTS); view = clone(VIEW_DEFAULT);
+  segs(); applyMode(); renderLists(); bindInputs(); compute();
+};
+function confirmReset() {
+  const b = $('#btnReset');
+  if (b.dataset.armed) { delete b.dataset.armed; b.textContent = 'Réinitialiser'; return true; }
+  b.dataset.armed = '1'; b.textContent = 'Confirmer ?';
+  setTimeout(() => { delete b.dataset.armed; b.textContent = 'Réinitialiser'; }, 3000);
+  return false;
+}
 applyMode();
 
 renderParams();
