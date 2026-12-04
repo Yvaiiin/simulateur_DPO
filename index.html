@@ -1,0 +1,1427 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulateur financier : SARL conseil juridique et DPO</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+:root{
+  --ink:#16243a; --muted:#5b6b7f; --line:#e2e7ee; --bg:#f2f4f8; --card:#fff;
+  --accent:#0f6e6a; --accent-soft:#e3f1f0; --navy:#1f3a5f;
+  --danger:#b42318; --danger-soft:#fdecea; --warn:#9a5b00; --warn-soft:#fff4e0; --ok:#067647; --ok-soft:#e6f4ec;
+  --radius:10px; --hdr:58px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+body{height:100vh;overflow:hidden;display:flex;flex-direction:column}
+button{font:inherit;font-size:13px;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:8px;padding:6px 11px;cursor:pointer}
+button:hover{border-color:#b9c3d0}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+
+/* En-tête */
+header.top{height:var(--hdr);flex:none;background:var(--navy);color:#fff;padding:0 18px;display:flex;align-items:center;gap:18px}
+header.top h1{font-size:16px;margin:0;font-weight:600;line-height:1.2}
+header.top p{margin:1px 0 0;font-size:11.5px;opacity:.75}
+header.top .ttl{min-width:0;flex:1}
+header.top h1,header.top p{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:1500px){header.top p,.ctrls .lbl{display:none}.ctrls{gap:8px}header.top{gap:12px}}
+.ctrls{display:flex;gap:14px;align-items:center}
+.ctrls .lbl{font-size:11.5px;opacity:.75;margin-right:6px}
+.seg{display:inline-flex;border:1px solid rgba(255,255,255,.3);border-radius:8px;overflow:hidden}
+.seg button{border:0;border-radius:0;padding:5px 11px;background:transparent;color:#fff;border-right:1px solid rgba(255,255,255,.2)}
+.seg button:last-child{border-right:0}
+.seg button.on{background:#fff;color:var(--navy);font-weight:600}
+.actions{display:flex;gap:6px}
+header.top .actions button{background:transparent;color:#fff;border-color:rgba(255,255,255,.3);padding:5px 10px;font-size:12.5px}
+header.top .actions button:hover{border-color:#fff}
+
+/* Mise en page plein écran */
+.layout{flex:1;min-height:0;display:grid;grid-template-columns:340px 1fr}
+
+/* Panneau des saisies */
+aside.inputs{min-height:0;overflow-y:auto;background:#fff;border-right:1px solid var(--line);padding:10px 12px 20px;display:flex;flex-direction:column;gap:6px}
+.inputs-hint{font-size:11.5px;color:var(--muted);margin:2px 2px 4px}
+.simple{display:flex;flex-direction:column;gap:10px}
+.sblock{border:1px solid var(--line);border-radius:var(--radius);padding:10px 12px;display:flex;flex-direction:column;gap:9px}
+.sblock h3{margin:0;font-size:13.5px}
+.auto{font-size:11.5px;color:#0b4f4c;background:var(--accent-soft);border-radius:8px;padding:8px 10px;line-height:1.5}
+.auto b{font-weight:600}
+.verdict{flex:none;display:flex;gap:10px;align-items:center;background:var(--navy);color:#fff;border-radius:var(--radius);padding:8px 14px;font-size:13px}
+.verdict b{font-weight:650}
+.verdict .tag{font-size:11px;text-transform:uppercase;letter-spacing:.06em;opacity:.7;flex:none}
+body.mode-simple [data-expert]{display:none!important}
+body.mode-expert [data-simple]{display:none!important}
+details.box{border:1px solid var(--line);border-radius:var(--radius);background:#fff}
+details.box[open]{border-color:#cfd8e3}
+details.box>summary{cursor:pointer;padding:9px 12px;font-weight:600;font-size:13.5px;list-style:none;display:flex;justify-content:space-between;align-items:center}
+details.box>summary::-webkit-details-marker{display:none}
+details.box>summary::after{content:"+";color:var(--muted);font-weight:400;font-size:17px}
+details.box[open]>summary::after{content:"–"}
+details.box .in{padding:0 12px 12px;display:flex;flex-direction:column;gap:9px}
+label.f{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--muted)}
+label.f span.h{font-size:11px;color:#7a8899}
+input,select{font:inherit;font-size:13.5px;color:var(--ink);border:1px solid var(--line);border-radius:7px;padding:5px 7px;background:#fff;width:100%;min-width:0}
+input:focus,select:focus{outline:2px solid var(--accent-soft);border-color:var(--accent)}
+.g2{display:grid;grid-template-columns:1fr 1fr;column-gap:8px;row-gap:3px}
+.g2>label.f{display:grid;grid-row:span 3;grid-template-rows:subgrid;align-content:start}
+.g2>label.f>.lt{align-self:end;line-height:1.3}
+.g2>label.f>span.h{align-self:start}
+.yhead{display:grid;grid-template-columns:96px repeat(3,1fr);gap:5px;align-items:center;font-size:12px;color:var(--muted)}
+.yhead b{font-weight:600;color:var(--ink);text-align:center}
+.check{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--ink)}
+.check input{width:auto}
+.list{display:flex;flex-direction:column;gap:5px}
+.lrow{display:grid;grid-template-columns:1fr 66px 70px 54px 20px;gap:4px;align-items:center}
+.crow{border:1px solid var(--line);border-radius:8px;padding:7px 8px;display:grid;gap:6px;background:#fff}
+.crow .l1{display:grid;grid-template-columns:1fr 22px;gap:6px;align-items:center}
+.crow .l1 input{font-weight:600;border-color:transparent;padding:3px 4px;font-size:13px;background:transparent}
+.crow .l1 input:hover{border-color:var(--line)}
+.crow .l2{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1fr) minmax(0,1.15fr);gap:6px}
+.crow .l2 select{padding-right:2px}
+.crow input[type=number]::-webkit-inner-spin-button,.crow input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.crow input[type=number]{-moz-appearance:textfield}
+.crow .l2 input,.crow .l2 select{font-size:12.5px;padding:4px 6px}
+.money{position:relative}
+.money input{padding-right:22px!important;text-align:right}
+.money span{position:absolute;right:7px;top:50%;transform:translateY(-50%);font-size:12px;color:var(--muted);pointer-events:none}
+.crow .del{padding:0;border:0;background:none;color:#8a97a8;font-size:17px;line-height:1}
+.crow .del:hover{color:var(--danger)}
+.ctot{font-size:12px;color:var(--ink);background:#f6f8fb;border-radius:8px;padding:7px 9px;line-height:1.5}
+.ctot b{font-weight:600}
+.lrow.perso{grid-template-columns:1fr 84px 20px}
+.lrow input,.lrow select{font-size:12.5px;padding:4px 5px}
+.lrow .del{padding:2px 0;border:0;background:none;color:#8a97a8;font-size:16px}
+.lrow .del:hover{color:var(--danger)}
+.lhead{font-size:10.5px;color:#7a8899}
+.add{align-self:flex-start;font-size:12px;color:var(--accent);border-color:var(--accent-soft);padding:4px 9px}
+.note{font-size:11.5px;color:var(--muted);margin:0}
+.estim{border:1px dashed #cfd8e3;border-radius:8px;padding:8px 10px;display:flex;flex-direction:column;gap:8px;background:#fafbfd}
+.estim b{font-size:12.5px}
+.params h4{margin:6px 0 0;font-size:12.5px}
+.prow{display:grid;grid-template-columns:1fr 96px;gap:8px;align-items:center;font-size:12px;color:var(--muted)}
+.prow.txt{grid-template-columns:1fr}
+
+/* Zone de résultats */
+.results{min-width:0;min-height:0;display:flex;flex-direction:column;gap:8px;padding:10px 14px 12px}
+.kpis{flex:none;display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:9px 13px;min-width:0}
+.kpi .t{font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kpi .v{font-size:21px;font-weight:650;margin:1px 0;letter-spacing:-.3px;line-height:1.25}
+.kpi .s{font-size:11.5px;color:var(--muted);line-height:1.35}
+.kpi .v.neg{color:var(--danger)} .kpi .v.pos{color:var(--ok)}
+
+.alertbar{flex:none;position:relative;display:flex;gap:8px;align-items:center;min-width:0}
+.alert{font-size:12.5px;padding:5px 11px;border-radius:8px;border:1px solid;line-height:1.4}
+.alertbar>.alert{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.alert.warn{background:var(--warn-soft);border-color:#f3d5a3;color:var(--warn)}
+.alert.danger{background:var(--danger-soft);border-color:#f5c2bd;color:var(--danger)}
+.alert.info{background:var(--accent-soft);border-color:#bfe0dd;color:#0b4f4c}
+.alert.ok{background:var(--ok-soft);border-color:#b9e0c8;color:var(--ok)}
+.abtn{flex:none;font-size:12px;padding:5px 10px}
+.abtn .n{display:inline-block;min-width:18px;padding:0 5px;margin-left:4px;border-radius:9px;background:var(--danger);color:#fff;font-size:11px;text-align:center}
+.apanel{position:absolute;z-index:20;top:calc(100% + 6px);left:0;right:0;background:#fff;border:1px solid var(--line);border-radius:var(--radius);box-shadow:0 10px 30px rgba(22,36,58,.15);padding:10px;display:flex;flex-direction:column;gap:6px;max-height:60vh;overflow:auto}
+.apanel[hidden]{display:none}
+
+/* Carrousel */
+.carousel{flex:1;min-height:0;display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+.chead{flex:none;display:flex;align-items:center;gap:8px;padding:6px 8px 6px 10px;border-bottom:1px solid var(--line)}
+.tabs{display:flex;gap:2px;flex:1;min-width:0;overflow-x:auto}
+.tabs button{border:0;background:none;padding:7px 12px;border-radius:7px;color:var(--muted);font-weight:500;white-space:nowrap}
+.tabs button[aria-selected="true"]{background:var(--accent-soft);color:#0b4f4c;font-weight:600}
+.nav{display:flex;align-items:center;gap:6px;flex:none}
+.nav button{width:32px;height:30px;padding:0;font-size:16px;line-height:1}
+.nav .count{font-size:12px;color:var(--muted);min-width:36px;text-align:center}
+.cview{flex:1;min-height:0;overflow:hidden;position:relative}
+.track{display:flex;height:100%;transition:transform .35s ease}
+.slide{flex:0 0 100%;min-width:0;height:100%;padding:12px 14px;overflow:hidden;display:flex;flex-direction:column;gap:8px}
+.slide h2{font-size:14px;margin:0;font-weight:600}
+.slide h2 small{font-weight:400;color:var(--muted);font-size:12px;margin-left:6px}
+.scroll{min-height:0;overflow:auto;flex:1}
+
+.overview{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:14px}
+.overview td:first-child{white-space:nowrap}
+.pane{min-height:0;min-width:0;display:flex;flex-direction:column;gap:6px}
+.chartcol{min-height:0;min-width:0;display:grid;grid-template-rows:1fr 1fr;gap:12px}
+.chartbox{min-height:0;min-width:0;display:flex;flex-direction:column;border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+.chartbox h3{font-size:12.5px;margin:0 0 4px;font-weight:600}
+.cbox{position:relative;flex:1;min-height:0;min-width:0}
+.tall-only{flex:1;margin-top:8px;display:none}
+@media (min-height:960px) and (min-width:1101px){.tall-only{display:flex}}
+
+table{border-collapse:collapse;width:100%;font-size:12.5px;font-variant-numeric:tabular-nums}
+th,td{padding:4px 7px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left;white-space:normal}
+thead th{font-weight:600;color:var(--muted);font-size:11.5px;background:#f8fafc;position:sticky;top:0;z-index:1}
+tr.strong td{font-weight:650}
+tr.sep td{border-top:2px solid var(--line)}
+tr.sub td{color:var(--muted);font-size:12px}
+td.neg{color:var(--danger)}
+td.best{background:var(--ok-soft);font-weight:650}
+
+.cmp{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.8fr) minmax(0,1.35fr);gap:14px}
+.tw{overflow-x:auto;flex:none}
+@media (max-width:1500px){.cmp .cmpcard table{font-size:11px}.cmp .cmpcard th,.cmp .cmpcard td{padding:4px 3px}.cmp .cmpcard td:first-child{min-width:70px}}
+.cmpcard{border:1px solid var(--line);border-radius:8px;padding:10px 12px;min-width:0;min-height:0;display:flex;flex-direction:column;gap:8px}
+.cmpcard .cbox{min-height:150px}
+.cmpcard h3{font-size:13px;margin:0 0 6px}
+.cmpcard table{font-size:11.5px}
+.cmpcard th,.cmpcard td{padding:4px 4px}
+.cmpcard td:first-child{white-space:normal;min-width:84px}
+.hypgrid{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:16px;overflow:auto;font-size:12.5px}
+.hypgrid ul{margin:4px 0;padding-left:18px}
+.hypgrid li{margin:3px 0}
+.hypgrid h3{font-size:13px;margin:0 0 4px}
+
+/* Écrans étroits ou peu hauts : retour à une page qui défile */
+@media (max-width:1100px),(max-height:620px){
+  body{height:auto;overflow:auto}
+  header.top{height:auto;flex-wrap:wrap;padding:10px 14px;gap:10px}
+  .layout{grid-template-columns:1fr}
+  aside.inputs{overflow:visible;border-right:0;border-bottom:1px solid var(--line)}
+  .kpis{grid-template-columns:repeat(2,1fr)}
+  .carousel{flex:none}
+  .cview{height:auto}
+  .track{height:auto;display:block;transform:none!important;transition:none}
+  .slide{height:auto;overflow:visible;display:none}
+  .slide.active{display:flex}
+  .overview,.cmp,.hypgrid{grid-template-columns:minmax(0,1fr)}
+  .scroll{overflow-x:auto}
+  .kpi .t{white-space:normal}
+  .ctrls{flex-wrap:wrap}
+  .chartcol{grid-template-rows:none}
+  .cbox,.cmpcard .cbox{height:240px;flex:none}
+  .scroll{max-height:70vh}
+}
+@media print{
+  body{height:auto;overflow:visible;background:#fff;font-size:11px}
+  header.top{background:#fff;color:var(--ink);height:auto;padding:4px 0;border-bottom:2px solid var(--ink)}
+  .ctrls,.actions,aside.inputs,.chead,.abtn{display:none!important}
+  .verdict{background:#fff;color:var(--ink);border:1px solid var(--ink)}
+  .layout{display:block}
+  .results{padding:6px 0}
+  .apanel{display:flex!important;position:static;box-shadow:none;max-height:none}
+  .alertbar>.alert{display:none}
+  .results{display:block}
+  .results>*{margin-bottom:8px}
+  .carousel,.cview{border:0;overflow:visible;height:auto;flex:none;display:block}
+  .slide,body.mode-simple .slide[data-expert]{display:flex!important;break-before:page}
+  .slide:first-child{break-before:auto}
+  .tall-only{display:none!important}
+  .track{display:block;transform:none!important;height:auto}
+  .slide{height:auto;overflow:visible;break-inside:avoid;padding:6px 0}
+  .scroll{overflow:visible;max-height:none}
+  .chartcol{grid-template-rows:auto}
+  .cbox{height:220px;flex:none}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="ttl">
+    <h1>Simulateur financier : SARL conseil juridique et DPO</h1>
+    <p>Gérant majoritaire (TNS) · horizon 3 ans · barèmes 2026 modifiables</p>
+  </div>
+  <div class="ctrls">
+    <div><span class="lbl">Mode</span><div class="seg" id="segMode"><button type="button" data-v="simple">Simplifié</button><button type="button" data-v="expert">Expert</button></div></div>
+    <div><span class="lbl">Scénario</span><div class="seg" id="segScen"><button type="button" data-v="pess">Pessimiste</button><button type="button" data-v="real">Réaliste</button><button type="button" data-v="opt">Optimiste</button></div></div>
+    <div><span class="lbl">Fiscalité</span><div class="seg" id="segReg"><button type="button" data-v="IS">IS</button><button type="button" data-v="IR">Option IR</button></div></div>
+  </div>
+  <div class="actions">
+    <button id="btnPrint" type="button">Imprimer / PDF</button>
+    <button id="btnCsv" type="button">CSV</button>
+    <button id="btnReset" type="button">Réinitialiser</button>
+  </div>
+</header>
+
+<main class="layout">
+<aside class="inputs" id="inputs">
+  <div class="simple" data-simple>
+    <p class="inputs-hint">L’essentiel en quelques champs. Les résultats se mettent à jour à droite.</p>
+    <div class="sblock">
+      <h3>Votre activité</h3>
+      <div class="yhead"><span></span><b>Année 1</b><b>Année 2</b><b>Année 3</b></div>
+      <div class="yhead"><span>TJM HT (€)</span>
+        <input type="number" data-k="tjm.0" step="25"><input type="number" data-k="tjm.1" step="25"><input type="number" data-k="tjm.2" step="25"></div>
+      <div class="yhead"><span>Jours / an</span>
+        <input type="number" data-k="jours.0" step="5"><input type="number" data-k="jours.1" step="5"><input type="number" data-k="jours.2" step="5"></div>
+      <p class="note" id="caPreviewS"></p>
+    </div>
+    <div class="sblock">
+      <h3>Vos charges</h3>
+      <label class="f"><span class="lt">Charges professionnelles (€ HT / mois)</span><input type="number" id="sPro" step="50">
+        <span class="h" id="sProHint"></span></label>
+      <label class="f"><span class="lt">Charges personnelles (€ / mois)</span><input type="number" id="sPerso" step="50">
+        <span class="h">Logement, alimentation, transport, assurances…</span></label>
+    </div>
+    <div class="sblock">
+      <h3>Votre société</h3>
+      <div class="g2">
+        <label class="f"><span class="lt">Capital social (€)</span><input type="number" data-k="capital" step="500"></label>
+        <label class="f"><span class="lt">Compte courant (€)</span><input type="number" data-k="cca" step="500"></label>
+      </div>
+    </div>
+    <div class="sblock">
+      <h3>Votre situation</h3>
+      <label class="f"><span class="lt">Avez-vous droit au chômage ?</span><select data-k="droitChomage"><option value="oui">Oui</option><option value="non">Non</option></select></label>
+      <div id="sChomage" class="g2">
+        <label class="f"><span class="lt">Fin de contrat</span><select data-k="finContrat"><option value="rc">Rupture conv.</option><option value="autre">Licenciement / autre</option></select></label>
+        <label class="f"><span class="lt">Ancien brut / mois (€)</span><input type="number" data-k="ancienBrut" step="100"></label>
+      </div>
+      <p class="note" id="sDroits"></p>
+    </div>
+    <div class="auto"><b>Réglé automatiquement :</b> rémunération optimisée, meilleure option entre ARE maintenue et ARCE, ACRE demandée, paiement des clients à 30 jours, TVA en franchise puis bascule au seuil, barèmes 2026. Tout est modifiable en mode expert.</div>
+  </div>
+  <div data-expert style="display:flex;flex-direction:column;gap:6px">
+  <p class="inputs-hint">Vos hypothèses : une section ouverte à la fois, les résultats se mettent à jour à droite.</p>
+
+  <details class="box" name="cfg" open>
+    <summary>1. Projet et société</summary>
+    <div class="in">
+      <div class="g2">
+        <label class="f"><span class="lt">Mois de démarrage</span><select data-k="startMonth">
+            <option value="1">janvier</option><option value="2">février</option><option value="3">mars</option><option value="4">avril</option><option value="5">mai</option><option value="6">juin</option><option value="7">juillet</option><option value="8">août</option><option value="9">septembre</option><option value="10">octobre</option><option value="11">novembre</option><option value="12">décembre</option>
+          </select></label>
+        <label class="f"><span class="lt">Année de démarrage</span><input type="number" data-k="startYear" step="1"></label>
+      </div>
+      <div class="g2">
+        <label class="f"><span class="lt">Capital social (€)</span><input type="number" data-k="capital" step="500"></label>
+        <label class="f"><span class="lt">Compte courant (€)</span><input type="number" data-k="cca" step="500"></label>
+      </div>
+      <label class="f"><span class="lt">Part du capital détenue par vous (%)</span><input type="number" data-k="partGerant" min="51" max="100" step="1">
+        <span class="h">Gérant majoritaire : plus de 50 %.</span></label>
+      <div class="g2">
+        <label class="f"><span class="lt">Régime de TVA</span><select data-k="tva"><option value="franchise">Franchise en base</option><option value="reel">Assujetti (réel)</option></select></label>
+        <label class="f"><span class="lt">Délai de paiement clients</span><select data-k="delai"><option value="0">Comptant</option><option value="30">30 jours</option><option value="45">45 jours</option><option value="60">60 jours</option></select></label>
+      </div>
+    </div>
+  </details>
+
+  <details class="box" name="cfg">
+    <summary>2. Chiffre d'affaires (scénario réaliste)</summary>
+    <div class="in">
+      <div class="yhead"><span></span><b>Année 1</b><b>Année 2</b><b>Année 3</b></div>
+      <div class="yhead"><span>TJM HT (€)</span>
+        <input type="number" data-k="tjm.0" step="25"><input type="number" data-k="tjm.1" step="25"><input type="number" data-k="tjm.2" step="25"></div>
+      <div class="yhead"><span>Jours / an</span>
+        <input type="number" data-k="jours.0" step="5"><input type="number" data-k="jours.1" step="5"><input type="number" data-k="jours.2" step="5"></div>
+      <p class="note" id="caPreview"></p>
+      <div class="g2">
+        <label class="f"><span class="lt">Montée en charge</span><input type="number" data-k="ramp" min="0" max="11" step="1">
+          <span class="h">En mois, au début de l'année 1.</span></label>
+        <label class="f"><span class="lt">Activité en août (%)</span><input type="number" data-k="aout" min="0" max="100" step="10">
+          <span class="h">100 = mois normal.</span></label>
+      </div>
+      <div class="yhead" style="grid-template-columns:110px 1fr 1fr"><span></span><b>Jours</b><b>TJM</b></div>
+      <div class="yhead" style="grid-template-columns:110px 1fr 1fr"><span>Pessimiste (%)</span>
+        <input type="number" data-k="scen.pess.j" step="5"><input type="number" data-k="scen.pess.t" step="5"></div>
+      <div class="yhead" style="grid-template-columns:110px 1fr 1fr"><span>Optimiste (%)</span>
+        <input type="number" data-k="scen.opt.j" step="5"><input type="number" data-k="scen.opt.t" step="5"></div>
+      <p class="note">Écarts appliqués au scénario réaliste (ex. −25 = 25 % de jours en moins).</p>
+    </div>
+  </details>
+
+  <details class="box" name="cfg">
+    <summary>3. Charges professionnelles</summary>
+    <div class="in">
+      <div class="ctot" id="totPro"></div>
+      <div class="list" id="listPro"></div>
+      <button type="button" class="add" data-add="pro">+ Ajouter une ligne</button>
+      <label class="f"><span class="lt">Inflation annuelle des charges (%)</span><input type="number" data-k="inflation" step="0.5">
+        <span class="h">S'applique aussi aux charges personnelles.</span></label>
+      <p class="note">Les dépenses « unique » sont passées en charge au démarrage (pas d'amortissement).</p>
+    </div>
+  </details>
+
+  <details class="box" name="cfg">
+    <summary>4. Rémunération</summary>
+    <div class="in">
+      <label class="f"><span class="lt">Mode</span><select data-k="remMode"><option value="opti">Optimisée (salaire / dividendes)</option><option value="are">Aucune rémunération en année 1 (je vis de l’ARE)</option><option value="manuel">Je fixe ma rémunération</option></select></label>
+      <p class="note" id="remAreNote">Année 1 : aucune rémunération, l’ARE est versée en entier jusqu’au plafond. Années 2 et 3 : rémunération optimisée.</p>
+      <div id="remManuelBox" class="yhead"><span>Net mensuel (€)</span>
+        <input type="number" data-k="remManuel.0" step="100"><input type="number" data-k="remManuel.1" step="100"><input type="number" data-k="remManuel.2" step="100"></div>
+      <label class="f" id="remMinBox"><span class="lt">Rémunération nette minimale (€/an)</span><input type="number" data-k="remMin" step="500">
+        <span class="h">Contrainte de l'optimisation (ex. pour valider vos trimestres de retraite).</span></label>
+      <div class="g2">
+        <label class="f"><span class="lt">Bénéfice distribué (%)</span><input type="number" data-k="distrib" min="0" max="100" step="10"></label>
+        <label class="f"><span class="lt">Imposition des dividendes</span><select data-k="divTax"><option value="auto">La plus favorable</option><option value="pfu">Flat tax (PFU)</option><option value="bareme">Barème progressif</option></select></label>
+      </div>
+      <p class="note">Mode IS uniquement. Dividendes de l'exercice N versés en juin N+1.</p>
+    </div>
+  </details>
+
+  <details class="box" name="cfg">
+    <summary>5. Aides au démarrage</summary>
+    <div class="in">
+      <label class="check"><input type="checkbox" data-k="acre"> ACRE demandée (année 1)</label>
+      <label class="f"><span class="lt">Allocation chômage</span><select data-k="chomage"><option value="ARE">ARE maintenue chaque mois</option><option value="ARCE">ARCE (capital en 2 versements)</option><option value="aucune">Aucune</option></select>
+        <span class="h">ARE maintenue et ARCE ne se cumulent pas : le simulateur compare les deux.</span></label>
+      <div class="estim">
+        <b>Estimer mes droits</b>
+        <label class="f"><span class="lt">Fin de contrat</span>
+          <select data-k="finContrat"><option value="rc">Rupture conventionnelle</option><option value="autre">Licenciement / autre</option></select></label>
+        <div class="g2">
+          <label class="f"><span class="lt">Âge en fin de contrat</span>
+            <select data-k="age55"><option value="non">Moins de 55</option><option value="oui">55 et plus</option></select></label>
+          <label class="f"><span class="lt">Ancien brut / mois (€)</span><input type="number" data-k="ancienBrut" step="100"></label>
+        </div>
+        <div class="g2">
+          <label class="f"><span class="lt">Mois travaillés sur 24</span><input type="number" data-k="moisTravailles" min="0" max="24" step="1"></label>
+          <label class="f"><span class="lt">Mois déjà indemnisés</span><input type="number" data-k="moisIndemnises" min="0" step="1"></label>
+        </div>
+        <p class="note" id="estimOut"></p>
+        <button type="button" class="add" id="btnEstim">Utiliser cette estimation</button>
+      </div>
+      <div class="g2">
+        <label class="f"><span class="lt">Allocation brute / jour</span><input type="number" data-k="aj" step="1"></label>
+        <label class="f"><span class="lt">Jours de droits restants</span><input type="number" data-k="joursRestants" step="10"></label>
+      </div>
+      <label class="f"><span class="lt">Premier versement de l’ARE (mois après le démarrage)</span><input type="number" data-k="areDebut" min="0" max="6" step="1">
+        <span class="h">Délai d’attente de 7 jours, plus les différés liés aux congés payés et aux indemnités de rupture au-delà du minimum légal.</span></label>
+    </div>
+  </details>
+
+  <details class="box" name="cfg">
+    <summary>6. Situation personnelle</summary>
+    <div class="in">
+      <label class="f"><span class="lt">Parts fiscales du foyer</span><input type="number" data-k="parts" min="1" step="0.5"></label>
+      <div class="lrow perso lhead"><span>Charge mensuelle</span><span>Montant</span><span></span></div>
+      <div class="list" id="listPerso"></div>
+      <button type="button" class="add" data-add="perso">+ Ajouter une ligne</button>
+    </div>
+  </details>
+
+  <details class="box" name="cfg">
+    <summary>7. Paramètres et taux (2026)</summary>
+    <div class="in params" id="paramsBox"></div>
+  </details>
+  </div>
+</aside>
+
+<section class="results">
+  <div class="verdict" id="verdict"></div>
+  <div class="kpis" id="kpis"></div>
+  <div class="alertbar" id="alerts"></div>
+
+  <div class="carousel" id="carousel" aria-roledescription="carrousel">
+    <div class="chead">
+      <div class="tabs" role="tablist" id="tabs">
+        <button type="button" role="tab" data-i="0">Vue d'ensemble</button>
+        <button type="button" role="tab" data-i="1" data-expert>Détail annuel</button>
+        <button type="button" role="tab" data-i="2">Comparaisons</button>
+        <button type="button" role="tab" data-i="3" data-expert>Détail mensuel</button>
+        <button type="button" role="tab" data-i="4">Hypothèses</button>
+      </div>
+      <div class="nav">
+        <button type="button" id="prev" aria-label="Vue précédente">‹</button>
+        <span class="count" id="count">1 / 5</span>
+        <button type="button" id="next" aria-label="Vue suivante">›</button>
+      </div>
+    </div>
+    <div class="cview" id="cview">
+      <div class="track" id="track">
+
+        <section class="slide" role="tabpanel" aria-label="Vue d'ensemble">
+          <div class="overview">
+            <div class="pane">
+              <h2>Synthèse annuelle <small id="synthSub"></small></h2>
+              <div class="scroll" style="flex:none"><table id="tblSynth"></table></div>
+              <div class="chartbox tall-only"><h3>Revenus personnels mois par mois</h3><div class="cbox"><canvas id="chPerso"></canvas></div></div>
+            </div>
+            <div class="chartcol">
+              <div class="chartbox"><h3>Trésorerie mois par mois</h3><div class="cbox"><canvas id="chTreso"></canvas></div></div>
+              <div class="chartbox"><h3>Où va le chiffre d'affaires</h3><div class="cbox"><canvas id="chRep"></canvas></div></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="slide" role="tabpanel" aria-label="Détail annuel" data-expert>
+          <h2>Détail annuel <small id="detailSub"></small></h2>
+          <div class="scroll"><table id="tblDetail"></table></div>
+        </section>
+
+        <section class="slide" role="tabpanel" aria-label="Comparaisons">
+          <h2>Comparaisons <small>sur 3 ans, avec les autres réglages identiques</small></h2>
+          <div class="cmp">
+            <div class="cmpcard"><h3>Scénarios</h3><div class="tw"><table id="tblScen"></table></div><div class="cbox"><canvas id="chScen"></canvas></div></div>
+            <div class="cmpcard"><h3>IS ou option IR</h3><div class="tw"><table id="tblReg"></table></div><div class="cbox"><canvas id="chReg"></canvas></div></div>
+            <div class="cmpcard"><h3>Chômage et rémunération</h3><div class="tw"><table id="tblChom"></table></div><div class="cbox"><canvas id="chChom"></canvas></div></div>
+          </div>
+          <p class="note">En vert : l'option la plus favorable pour votre revenu net.</p>
+        </section>
+
+        <section class="slide" role="tabpanel" aria-label="Détail mensuel" data-expert>
+          <h2>Détail mensuel <small>trésorerie de la société et revenus personnels</small></h2>
+          <div class="scroll"><table id="tblMois"></table></div>
+        </section>
+
+        <section class="slide" role="tabpanel" aria-label="Hypothèses">
+          <div class="hypgrid">
+            <div id="printHyp"></div>
+            <div>
+              <h3>Méthode et limites</h3>
+              <ul>
+                <li>Estimation pédagogique, pas un conseil fiscal ou social : faites valider vos choix par un expert-comptable, l'Urssaf et France Travail.</li>
+                <li>Cotisations TNS 2026 : nouvelle base de calcul (revenu brut abattu de 26 %), barème détaillé modifiable dans « Paramètres ». Les cotisations sont payées le mois même ; en réalité l'Urssaf appelle des provisions puis régularise l'année suivante.</li>
+                <li>ACRE 2026 : réduction de 25 % des cotisations éligibles jusqu'à 75 % du PASS, dégressive jusqu'à 100 % du PASS, à demander à l'Urssaf dans les 60 jours.</li>
+                <li>ARE maintenue : allocation mensuelle (30 jours) moins 70 % de la rémunération déclarée, cumul plafonné à 60 % des droits restants à la création. ARCE : 60 % des droits restants, en deux versements. Montants nets de la retenue retraite (3 % du SJR) et, pour l’ARE, de la CSG-CRDS. Les deux sont imposables.</li>
+                <li>Droits au chômage estimés : la meilleure des formules 40,4 % du SJR + 13,18 € et 57 % du SJR, au minimum 32,13 € et au plus 75 % du SJR ; durée = jours travaillés × 0,75, plafonnée à 15 mois après une rupture conventionnelle signée depuis le 1er septembre 2026 (moins de 55 ans). Dégressivité de 30 % au 7e mois pour les allocations élevées.</li>
+                <li>Dividendes : la part au-delà de 10 % du capital et du compte courant supporte les cotisations TNS. Flat tax 2026 : 12,8 % d'impôt et 18,6 % de prélèvements sociaux.</li>
+                <li>Optimisation : rémunération qui maximise votre revenu net de chaque exercice, sans valoriser la retraite ni la trésorerie laissée dans la société.</li>
+                <li>Option IR : SARL de moins de 5 ans sous conditions, 5 exercices au plus ; bénéfice imposé chez les associés, prélevé ou non.</li>
+                <li>IS payé en avril suivant (sans acomptes), TVA reversée le mois suivant l'encaissement, exercices de 12 mois. Pas de plafonnement du quotient familial.</li>
+                <li>Conseil juridique : sans être avocat, la consultation juridique doit rester accessoire à l'activité principale (DPO, conformité).</li>
+              </ul>
+              <p class="note">Simulateur autonome : aucune donnée n'est envoyée. Barèmes à mettre à jour chaque année.</p>
+            </div>
+          </div>
+        </section>
+
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+
+<script id="engine">
+/* Moteur de calcul : indépendant du DOM */
+const SIM = (() => {
+  const M = 36;
+  const sum = a => a.reduce((x, y) => x + y, 0);
+  const clamp = (x, a, b) => Math.min(Math.max(x, a), b);
+
+  function parsePairs(txt) {
+    return String(txt || '').split(';').map(s => s.trim()).filter(Boolean).map(s => {
+      const [a, b] = s.split(':').map(x => (x || '').trim());
+      const lim = a.toLowerCase() === 'max' ? Infinity : parseFloat(a.replace(',', '.'));
+      return [lim, parseFloat((b || '').replace(',', '.'))];
+    }).filter(x => !isNaN(x[0]) && !isNaN(x[1]));
+  }
+  function norm(p) {
+    const q = Object.assign({}, p);
+    q._maladie = parsePairs(p.maladie);
+    q._tranches = parsePairs(p.tranches);
+    if (!q._tranches.length || q._tranches[q._tranches.length - 1][0] !== Infinity) q._tranches.push([Infinity, 45]);
+    return q;
+  }
+  const interp = (x, x0, x1, y0, y1) => y0 + (y1 - y0) * (x - x0) / (x1 - x0);
+
+  function cotMaladie(A, p) {
+    const P = p.pass, pal = p._maladie, r = A / P;
+    if (!pal.length) return 0;
+    if (r <= pal[0][0]) return pal[0][1] / 100 * A;
+    for (let i = 1; i < pal.length; i++) {
+      if (r <= pal[i][0]) return interp(r, pal[i - 1][0], pal[i][0], pal[i - 1][1], pal[i][1]) / 100 * A;
+    }
+    const last = pal[pal.length - 1];
+    return last[1] / 100 * last[0] * P + p.maladieAu3 / 100 * (A - last[0] * P);
+  }
+
+  // Cotisations TNS pour une assiette A (revenu brut abattu)
+  function cotTNS(A, p, acre) {
+    const P = p.pass;
+    A = Math.max(0, A);
+    const minBase = p.minRBh * p.smicH;
+    const mal = cotMaladie(A, p);
+    const ij = p.ij / 100 * clamp(A, 0.4 * P, 5 * P);
+    const rbBase = Math.max(A, minBase);
+    const rb = p.rb1 / 100 * Math.min(rbBase, P) + p.rb2 / 100 * Math.max(0, rbBase - P);
+    const rc = p.rc1 / 100 * Math.min(A, P) + p.rc2 / 100 * clamp(A - P, 0, 3 * P);
+    const id = p.id / 100 * Math.min(Math.max(A, minBase), P);
+    let af = 0;
+    if (A > 1.4 * P) af = p.af / 100 * A;
+    else if (A > 1.1 * P) af = interp(A / P, 1.1, 1.4, 0, p.af) / 100 * A;
+    const cfp = p.cfp / 100 * P;
+    let exo = 0;
+    if (acre) {
+      const elig = mal + ij + rb + id + af, t = p.acreTaux / 100;
+      if (A <= 0.75 * P) exo = t * elig;
+      else if (A < P) exo = t * elig * (P - A) / (0.25 * P);
+    }
+    const soc = mal + ij + rb + rc + id + af + cfp - exo;
+    const csg = (p.csg + p.crds) / 100 * A;
+    return { A, soc, csg, total: soc + csg, exo, detail: { mal, ij, rb, rc, id, af, cfp } };
+  }
+  function assiette(B, p) {
+    if (B <= 0) return 0;
+    const ab = clamp(p.abatt / 100 * B, p.abattMin / 100 * p.pass, p.abattMax / 100 * p.pass);
+    return Math.max(0, B - ab);
+  }
+  // Rémunération nette N (annuelle) -> cotisations (point fixe : brut = net + cotisations + CSG déductible)
+  function cotSalaire(N, p, acre) {
+    let A = 0.74 * N;
+    for (let i = 0; i < 60; i++) {
+      const c = cotTNS(A, p, acre);
+      const B = N + c.soc + p.csgDed / 100 * A;
+      const A2 = assiette(B, p);
+      if (Math.abs(A2 - A) < 0.01) { A = A2; break; }
+      A = A2;
+    }
+    return cotTNS(A, p, acre);
+  }
+  const isCalc = (b, p) => b <= 0 ? 0 : Math.min(b, p.isSeuil) * p.isReduit / 100 + Math.max(0, b - p.isSeuil) * p.isNormal / 100;
+
+  function irBareme(rev, parts, p) {
+    const q = Math.max(0, rev) / parts;
+    let imp = 0, prev = 0;
+    for (const [lim, t] of p._tranches) {
+      if (q > prev) imp += (Math.min(q, lim) - prev) * t / 100;
+      prev = lim;
+    }
+    imp *= parts;
+    const seuil = parts >= 2 ? p.decoteCouple : p.decoteSeul, tx = p.decoteTaux / 100;
+    if (tx > 0 && imp > 0 && imp < seuil / tx) imp = Math.max(0, imp - (seuil - tx * imp));
+    return imp;
+  }
+  function abatt10(x, p) {
+    if (x <= 0) return x;
+    return Math.max(0, x - clamp(0.1 * x, p.abat10Min, p.abat10Max));
+  }
+  function impotsPerso(o, p, mode) {
+    const base = abatt10(o.salImp, p) + o.autres;
+    const irSansDiv = irBareme(base, o.parts, p);
+    const divPS = Math.max(0, o.divG - o.divEx);
+    const ps = p.ps / 100 * divPS;
+    let choix = 'Aucun dividende', ir = irSansDiv;
+    if (o.divG > 0) {
+      const irPfu = irSansDiv + p.pfuIR / 100 * o.divG;
+      const irBar = irBareme(base + (1 - p.abattDiv / 100) * o.divG - p.csgDedDiv / 100 * divPS, o.parts, p);
+      choix = mode === 'pfu' ? 'PFU' : mode === 'bareme' ? 'Barème' : (irBar < irPfu ? 'Barème' : 'PFU');
+      ir = choix === 'PFU' ? irPfu : irBar;
+    }
+    return { ir, irSansDiv, irDiv: ir - irSansDiv, ps, choix };
+  }
+  // Allocation journalière du mois m (dégressivité à partir du 7e mois d'indemnisation, moins de 55 ans)
+  function ajMois(m, p, inp) {
+    let aj = +inp.aj || 0;
+    if (inp.age55 !== 'oui' && m - (inp.areDebut || 0) >= 6 && aj > p.degPlancher) aj = Math.max(p.degCoef / 100 * aj, p.degPlancher);
+    return aj;
+  }
+  // Part de l'allocation brute réellement perçue (retenue retraite sur le SJR, CSG-CRDS)
+  function areNetFrac(aj, p, inp) {
+    if (aj <= 0) return 0;
+    const ret = p.retenueARE / 100 * ((+inp.sjr || 0) > 0 ? +inp.sjr : aj);
+    return Math.max(0, (aj - ret) / aj - p.csgARE / 100);
+  }
+  // ARE maintenue sur une année d'exercice : allocation mensuelle - 70 % de la rémunération déclarée, plafonnée
+  function areAnnee(remMensuelle, st, p, inp, y) {
+    const arr = []; let tot = 0, imposable = 0;
+    for (let i = 0; i < 12; i++) {
+      const m = 12 * y + i;
+      let net = 0;
+      if (st.cap > 0.5 && m >= (inp.areDebut || 0)) {
+        const aj = ajMois(m, p, inp);
+        let g = Math.max(0, aj * 30 - p.areReduc / 100 * Math.max(0, remMensuelle));
+        g = Math.min(g, st.cap);
+        st.cap -= g;
+        net = g * areNetFrac(aj, p, inp);
+        imposable += net + 0.029 * g;
+      }
+      arr.push(net); tot += net;
+    }
+    return { arr, tot, imposable };
+  }
+  const trim = (A, p) => Math.min(4, Math.floor(Math.max(A, p.minRBh * p.smicH) / (150 * p.smicH) + 1e-9));
+
+  function evalIS(N, ctx) {
+    const { p, inp } = ctx;
+    N = Math.max(0, N);
+    const cot = cotSalaire(N, p, ctx.acre);
+    const cost = N + cot.total;
+    const resAvIS = ctx.RAR - cost;
+    let base = resAvIS, used = 0;
+    if (base > 0 && ctx.loss > 0) { used = Math.min(base, ctx.loss); base -= used; }
+    const newLoss = ctx.loss - used + (resAvIS < 0 ? -resAvIS : 0);
+    const IS = isCalc(base, p);
+    const resNet = resAvIS - IS;
+    const resMax = 0.1 * inp.capital;
+    let dot = 0;
+    if (resNet > 0 && ctx.reserve < resMax) dot = Math.min(0.05 * resNet, resMax - ctx.reserve);
+    const distribuable = Math.max(0, ctx.ran + resNet - dot);
+    const D = distribuable * clamp(inp.distrib, 0, 100) / 100;
+    const Dg = D * ctx.s;
+    const seuil = p.seuilDiv / 100 * (inp.capital * ctx.s + inp.cca);
+    const Dex = Math.max(0, Dg - seuil);
+    let cotDiv = 0, Atot = cot.A;
+    if (Dex > 0) { Atot = cot.A + (1 - p.abatt / 100) * Dex; cotDiv = cotTNS(Atot, p, ctx.acre).total - cot.total; }
+    const st = { cap: ctx.cap };
+    const are = areAnnee(cot.A / 12, st, p, inp, ctx.y);
+    const salImp = N + (p.csg - p.csgDed + p.crds) / 100 * cot.A + are.imposable + ctx.arceY;
+    const tax = impotsPerso({ salImp, autres: 0, divG: Dg, divEx: Dex, parts: inp.parts }, p, inp.divTax);
+    const netPerso = N + are.tot + ctx.arceY + Dg - tax.ir - tax.ps - cotDiv;
+    return {
+      regime: 'IS', N, cot, cost, resAvIS, IS, resNet, dot, D, Dg, Do: D - Dg, Dex, cotDiv, A: Atot,
+      ARE: are.tot, areArr: are.arr, ARCE: ctx.arceY, tax, netPerso,
+      newLoss, newRan: ctx.ran + resNet - dot - D, newReserve: ctx.reserve + dot, newCap: st.cap,
+      trimestres: trim(Atot, p)
+    };
+  }
+  function evalIR(ctx) {
+    const { p, inp } = ctx;
+    const Pg = ctx.RAR * ctx.s;
+    const A = Pg > 0 ? assiette(Pg, p) : 0;
+    const cot = cotTNS(A, p, ctx.acre);
+    const bnc = Pg - cot.soc - p.csgDed / 100 * A;
+    const st = { cap: ctx.cap };
+    const are = areAnnee(A / 12, st, p, inp, ctx.y);
+    const tax = impotsPerso({ salImp: are.imposable + ctx.arceY, autres: bnc, divG: 0, divEx: 0, parts: inp.parts }, p, inp.divTax);
+    const netPerso = Pg - cot.total + are.tot + ctx.arceY - tax.ir;
+    return {
+      regime: 'IR', Pg, A, cot, bnc, ARE: are.tot, areArr: are.arr, ARCE: ctx.arceY, tax, netPerso,
+      N: 0, IS: 0, D: 0, Dg: 0, Dex: 0, cotDiv: 0, Do: 0, resNet: 0,
+      newLoss: 0, newRan: 0, newReserve: 0, newCap: st.cap, trimestres: trim(A, p)
+    };
+  }
+  function optimiseIS(ctx) {
+    const p = ctx.p;
+    const costAt = N => N + cotSalaire(N, p, ctx.acre).total;
+    let Nmax = 0;
+    if (costAt(0) < ctx.RAR) {
+      let a = 0, b = Math.max(0, ctx.RAR);
+      for (let i = 0; i < 40; i++) { const m = (a + b) / 2; if (costAt(m) <= ctx.RAR) a = m; else b = m; }
+      Nmax = a;
+    }
+    const Nmin = Math.max(0, ctx.remMin || 0);
+    const top = Math.max(Nmax, Nmin);
+    let best = null;
+    const tryN = N => { const r = evalIS(N, ctx); if (!best || r.netPerso > best.netPerso + 0.005) best = r; };
+    const step = Math.max(25, (top - Nmin) / 160);
+    for (let N = Nmin; N <= top + 1e-6; N += step) tryN(N);
+    tryN(top);
+    const c = best.N, s2 = step / 10;
+    for (let N = Math.max(Nmin, c - step); N <= Math.min(top, c + step) + 1e-6; N += s2) tryN(N);
+    return best;
+  }
+
+  function scenFactors(inp, scen) {
+    if (scen === 'pess') return { j: 1 + inp.scen.pess.j / 100, t: 1 + inp.scen.pess.t / 100 };
+    if (scen === 'opt') return { j: 1 + inp.scen.opt.j / 100, t: 1 + inp.scen.opt.t / 100 };
+    return { j: 1, t: 1 };
+  }
+  function prepare(inp, p, scen) {
+    const f = scenFactors(inp, scen);
+    const ca = Array(M).fill(0), jours = Array(M).fill(0);
+    for (let y = 0; y < 3; y++) {
+      const D = Math.max(0, inp.jours[y] * f.j), T = Math.max(0, inp.tjm[y] * f.t);
+      const w = [];
+      for (let i = 0; i < 12; i++) {
+        const cal = (inp.startMonth - 1 + 12 * y + i) % 12;
+        let wt = 1;
+        if (cal === 7) wt *= clamp(inp.aout, 0, 100) / 100;
+        if (y === 0 && i < inp.ramp) wt *= (i + 1) / (inp.ramp + 1);
+        w.push(wt);
+      }
+      const sw = sum(w) || 1;
+      for (let i = 0; i < 12; i++) { jours[12 * y + i] = D * w[i] / sw; ca[12 * y + i] = jours[12 * y + i] * T; }
+    }
+    const caY = [0, 1, 2].map(y => sum(ca.slice(12 * y, 12 * y + 12)));
+    const liable = Array(M).fill(inp.tva === 'reel');
+    const tvaEvents = [];
+    if (inp.tva === 'franchise') {
+      for (let y = 0; y < 3; y++) {
+        if (y > 0 && caY[y - 1] > p.franchise1) {
+          for (let i = 0; i < 12; i++) liable[12 * y + i] = true;
+          tvaEvents.push({ y, m: 12 * y, type: 'prev' });
+        } else {
+          let cum = 0;
+          for (let i = 0; i < 12; i++) {
+            cum += ca[12 * y + i];
+            if (cum > p.franchise2) { for (let k = i; k < 12; k++) liable[12 * y + k] = true; tvaEvents.push({ y, m: 12 * y + i, type: 'cur' }); break; }
+          }
+        }
+      }
+    }
+    const chHT = Array(M).fill(0), chTVA = Array(M).fill(0);
+    for (const c of inp.chargesPro) {
+      const mt = +c.montant || 0, t = (+c.tva || 0) / 100;
+      for (let m = 0; m < M; m++) {
+        const y = Math.floor(m / 12), idx = Math.pow(1 + inp.inflation / 100, y);
+        let v = 0;
+        if (c.freq === 'mois') v = mt * idx;
+        else if (c.freq === 'an' && m % 12 === 0) v = mt * idx;
+        else if (c.freq === 'unique' && m === 0) v = mt;
+        chHT[m] += v; chTVA[m] += v * t;
+      }
+    }
+    const chPL = chHT.map((v, m) => liable[m] ? v : v + chTVA[m]);
+    const delay = Math.round((+inp.delai || 0) / 30);
+    const enc = Array(M).fill(0), tvaColl = Array(M).fill(0);
+    for (let m = 0; m < M; m++) {
+      const t = liable[m] ? p.tvaTaux / 100 : 0, k = m + delay;
+      if (k < M) { enc[k] += ca[m] * (1 + t); tvaColl[k] += ca[m] * t; }
+    }
+    const tvaPay = Array(M).fill(0);
+    for (let m = 0; m < M; m++) {
+      const due = tvaColl[m] - (liable[m] ? chTVA[m] : 0);
+      if (m + 1 < M) tvaPay[m + 1] += due;
+    }
+    return { ca, jours, caY, liable, chHT, chTVA, chPL, enc, tvaPay, tvaEvents, delay };
+  }
+  const persoMois = (inp, y) => sum(inp.chargesPerso.map(c => +c.montant || 0)) * Math.pow(1 + inp.inflation / 100, y);
+
+  function simulate(inp, scen, regime, chomage) {
+    const p = norm(inp.params);
+    const pr = prepare(inp, p, scen);
+    const capDroits = Math.max(0, inp.aj * inp.joursRestants);
+    let cap = chomage === 'ARE' ? p.areCap / 100 * capDroits : 0;
+    const arceM = Array(M).fill(0);
+    if (chomage === 'ARCE' && inp.aj > 0) {
+      const retFrac = p.retenueARE / 100 * ((+inp.sjr || 0) > 0 ? +inp.sjr : inp.aj) / inp.aj;
+      const t = p.arcePct / 100 * capDroits * Math.max(0, 1 - retFrac);
+      arceM[0] = t / 2; arceM[6] = t / 2;
+    }
+    const s = clamp(inp.partGerant, 0, 100) / 100;
+    let loss = 0, ran = 0, reserve = 0;
+    const years = [];
+    for (let y = 0; y < 3; y++) {
+      const sl = a => sum(a.slice(12 * y, 12 * y + 12));
+      const CA = pr.caY[y], CH = sl(pr.chPL), RAR = CA - CH;
+      const ctx = { p, inp, RAR, acre: !!inp.acre && y === 0, loss, ran, reserve, cap, arceY: sl(arceM), s, remMin: inp.remMin, y };
+      let r;
+      if (regime === 'IS') r = inp.remMode === 'manuel' ? evalIS((+inp.remManuel[y] || 0) * 12, ctx) : (inp.remMode === 'are' && y === 0) ? evalIS(0, ctx) : optimiseIS(ctx);
+      else r = evalIR(ctx);
+      Object.assign(r, { y, CA, CH, RAR, jours: sl(pr.jours), chargesPersoM: persoMois(inp, y) });
+      r.netMois = r.netPerso / 12;
+      r.resteAVivre = r.netMois - r.chargesPersoM;
+      years.push(r);
+      loss = r.newLoss; ran = r.newRan; reserve = r.newReserve; cap = r.newCap;
+    }
+    // Flux mensuels
+    const months = [];
+    let cash = (+inp.capital || 0) + (+inp.cca || 0), cumP = 0;
+    for (let m = 0; m < M; m++) {
+      const y = Math.floor(m / 12), Y = years[y], i = m % 12;
+      const charges = pr.chHT[m] + pr.chTVA[m];
+      let sal = 0, cot = Y.cot.total / 12, isP = 0, div = 0, drawG = 0, drawO = 0;
+      if (regime === 'IS') {
+        sal = Y.N / 12;
+        if (y >= 1 && i === 3) isP = years[y - 1].IS;
+        if (y >= 1 && i === 5) div = years[y - 1].D;
+      } else {
+        drawG = Math.max(0, Y.Pg - Y.cot.total) / 12;
+        drawO = Math.max(0, Y.RAR * (1 - s)) / 12;
+      }
+      cash += pr.enc[m] - charges - pr.tvaPay[m] - sal - cot - isP - div - drawG - drawO;
+      let inc = Y.areArr[i] + arceM[m], divNet = 0;
+      if (regime === 'IS') {
+        inc += sal - Y.tax.irSansDiv / 12;
+        if (y >= 1 && i === 5) { const P = years[y - 1]; divNet = P.Dg - P.tax.irDiv - P.tax.ps - P.cotDiv; inc += divNet; }
+      } else inc += drawG - Y.tax.ir / 12;
+      const solde = inc - Y.chargesPersoM;
+      cumP += solde;
+      months.push({ m, y, ca: pr.ca[m], jours: pr.jours[m], enc: pr.enc[m], charges, tva: pr.tvaPay[m], sal, cot, isP, div, drawG,
+        cash, are: Y.areArr[i], arce: arceM[m], divNet, inc, chPerso: Y.chargesPersoM, solde, cumP, liable: pr.liable[m] });
+    }
+    return { years, months, pr, regime, scen, chomage, p };
+  }
+
+  // CA annuel nécessaire pour couvrir les charges personnelles (année « de croisière »)
+  function pointMort(inp, regime) {
+    const p = norm(inp.params);
+    const pr = prepare(inp, p, 'real');
+    const CH = sum(pr.chPL.slice(12, 24));
+    const target = persoMois(inp, 1) * 12;
+    const s = clamp(inp.partGerant, 0, 100) / 100;
+    const net = CA => {
+      const ctx = { p, inp, RAR: CA - CH, acre: false, loss: 0, ran: 0, reserve: 0.1 * inp.capital, cap: 0, arceY: 0, s, remMin: inp.remMin, y: 1 };
+      return regime === 'IS' ? optimiseIS(ctx).netPerso : evalIR(ctx).netPerso;
+    };
+    const seuilSociete = CH + cotSalaire(0, p, false).total;
+    let res = null;
+    if (net(2e6) >= target) {
+      let a = 0, b = 2e6;
+      for (let i = 0; i < 45; i++) { const m = (a + b) / 2; if (net(m) >= target) b = m; else a = m; }
+      res = b;
+    }
+    return { ca: res, target, seuilSociete, joursY2: inp.jours[1] };
+  }
+
+  function droitsChomage(inp, p) {
+    const sjr = Math.max(0, +inp.ancienBrut || 0) * 12 / 365;
+    let aj = Math.max(p.tauxSJR1 / 100 * sjr + p.partieFixe, p.tauxSJR2 / 100 * sjr, p.ajMin);
+    aj = Math.min(aj, p.plafondSJR / 100 * sjr);
+    const plafond = inp.age55 === 'oui' ? null : (inp.finContrat === 'rc' ? p.dureeMaxRC : p.dureeMax);
+    let jours = Math.max(p.dureeMin, clamp(+inp.moisTravailles || 0, 0, 24) * 365 / 12 * p.coefDuree);
+    if (plafond) jours = Math.min(jours, plafond);
+    jours = Math.max(0, Math.round(jours - (+inp.moisIndemnises || 0) * 30));
+    return { sjr, aj: Math.round(aj * 100) / 100, jours, plafond, mensuel: aj * 30 };
+  }
+  return { simulate, pointMort, cotSalaire, cotTNS, irBareme, norm, isCalc, droitsChomage, M };
+})();
+if (typeof module !== 'undefined') module.exports = SIM;
+</script>
+
+<script>
+/* Interface */
+const DEFAULTS = {
+  startMonth: 1, startYear: 2027,
+  capital: 5000, cca: 0, partGerant: 100, tva: 'franchise', delai: 30,
+  tjm: [550, 600, 650], jours: [90, 130, 150], ramp: 4, aout: 30,
+  scen: { pess: { j: -25, t: -10 }, opt: { j: 15, t: 5 } },
+  chargesPro: [
+    { label: 'Expert-comptable', montant: 150, freq: 'mois', tva: 20 },
+    { label: 'Assurance RC Pro', montant: 700, freq: 'an', tva: 0 },
+    { label: 'Banque pro', montant: 25, freq: 'mois', tva: 0 },
+    { label: 'Logiciels et outils RGPD', montant: 90, freq: 'mois', tva: 20 },
+    { label: 'Documentation juridique', montant: 600, freq: 'an', tva: 20 },
+    { label: 'Téléphone et internet', montant: 50, freq: 'mois', tva: 20 },
+    { label: 'Domiciliation', montant: 30, freq: 'mois', tva: 20 },
+    { label: 'Déplacements', montant: 150, freq: 'mois', tva: 20 },
+    { label: 'Formation et certification DPO', montant: 1500, freq: 'an', tva: 20 },
+    { label: 'Prospection et réseau', montant: 100, freq: 'mois', tva: 20 },
+    { label: 'CFE', montant: 300, freq: 'an', tva: 0 },
+    { label: 'Frais de création (statuts, annonce, greffe)', montant: 600, freq: 'unique', tva: 20 },
+    { label: 'Matériel informatique', montant: 1500, freq: 'unique', tva: 20 },
+    { label: 'Site web', montant: 800, freq: 'unique', tva: 20 }
+  ],
+  inflation: 2,
+  remMode: 'opti', remManuel: [1200, 2500, 3000], remMin: 0, distrib: 100, divTax: 'auto',
+  acre: true, chomage: 'ARE', aj: 75, joursRestants: 456, areDebut: 1, sjr: 0,
+  droitChomage: 'oui', finContrat: 'rc', age55: 'non', ancienBrut: 4000, moisTravailles: 24, moisIndemnises: 0,
+  parts: 1,
+  chargesPerso: [
+    { label: 'Logement', montant: 900 },
+    { label: 'Alimentation', montant: 400 },
+    { label: 'Transport', montant: 150 },
+    { label: 'Assurances et mutuelle', montant: 120 },
+    { label: 'Abonnements', montant: 60 }
+  ],
+  params: {
+    pass: 48060, smicH: 12.02, abatt: 26, abattMin: 1.76, abattMax: 130,
+    maladie: '0.2:0; 0.4:1.5; 0.6:4; 1.1:6.5; 2:7.7; 3:8.5', maladieAu3: 6.5,
+    ij: 0.5, rb1: 17.87, rb2: 0.72, minRBh: 450, rc1: 8.1, rc2: 9.1, id: 1.3, af: 3.1,
+    csg: 9.2, csgDed: 6.8, crds: 0.5, cfp: 0.25, acreTaux: 25,
+    isReduit: 15, isSeuil: 42500, isNormal: 25,
+    tranches: '11600:0; 29579:11; 84577:30; 181917:41; max:45',
+    decoteSeul: 897, decoteCouple: 1483, decoteTaux: 45.25, abat10Min: 509, abat10Max: 14556,
+    pfuIR: 12.8, ps: 18.6, abattDiv: 40, csgDedDiv: 6.8, seuilDiv: 10,
+    tvaTaux: 20, franchise1: 37500, franchise2: 41250,
+    retenueARE: 3, csgARE: 6.6, areReduc: 70, areCap: 60, arcePct: 60,
+    partieFixe: 13.18, tauxSJR1: 40.4, tauxSJR2: 57, ajMin: 32.13, plafondSJR: 75,
+    coefDuree: 0.75, dureeMin: 182, dureeMax: 548, dureeMaxRC: 456, degCoef: 70, degPlancher: 92.57
+  }
+};
+const PARAM_DEFS = [
+  ['Cotisations sociales TNS', [
+    ['pass', 'Plafond annuel de la Sécurité sociale (€)'], ['smicH', 'SMIC horaire brut (€)'],
+    ['abatt', 'Abattement sur le revenu brut (%)'], ['abattMin', 'Abattement minimum (% PASS)'], ['abattMax', 'Abattement maximum (% PASS)'],
+    ['maladie', 'Barème maladie-maternité (seuil en PASS : taux %)', 'txt'], ['maladieAu3', 'Maladie au-delà du dernier seuil (%)'],
+    ['ij', 'Indemnités journalières (%)'], ['rb1', 'Retraite de base jusqu’au PASS (%)'], ['rb2', 'Retraite de base au-delà (%)'],
+    ['minRBh', 'Assiette minimale retraite / invalidité (h de SMIC)'], ['rc1', 'Retraite complémentaire jusqu’au PASS (%)'],
+    ['rc2', 'Retraite complémentaire 1 à 4 PASS (%)'], ['id', 'Invalidité-décès (%)'], ['af', 'Allocations familiales, taux plein (%)'],
+    ['csg', 'CSG (%)'], ['csgDed', 'dont CSG déductible (%)'], ['crds', 'CRDS (%)'], ['cfp', 'Formation professionnelle (% PASS)'],
+    ['acreTaux', 'Réduction ACRE (%)']
+  ]],
+  ['Impôts', [
+    ['isReduit', 'IS taux réduit (%)'], ['isSeuil', 'IS plafond du taux réduit (€)'], ['isNormal', 'IS taux normal (%)'],
+    ['tranches', 'Barème IR par part (plafond : taux %)', 'txt'], ['decoteSeul', 'Décote, seuil personne seule (€)'],
+    ['decoteCouple', 'Décote, seuil couple (€)'], ['decoteTaux', 'Décote, taux (%)'], ['abat10Min', 'Abattement 10 %, minimum (€)'],
+    ['abat10Max', 'Abattement 10 %, maximum (€)'], ['pfuIR', 'Flat tax, part impôt (%)'], ['ps', 'Prélèvements sociaux dividendes (%)'],
+    ['abattDiv', 'Abattement dividendes, option barème (%)'], ['csgDedDiv', 'CSG déductible dividendes (%)'],
+    ['seuilDiv', 'Seuil dividendes soumis aux cotisations (% capital + CCA)']
+  ]],
+  ['TVA', [['tvaTaux', 'Taux de TVA (%)'], ['franchise1', 'Franchise, seuil année précédente (€)'], ['franchise2', 'Franchise, seuil année en cours (€)']]],
+  ['Chômage', [['retenueARE', 'Retenue retraite complémentaire (% du SJR)'], ['csgARE', 'CSG-CRDS sur l’ARE (%, 0 si exonéré)'],
+    ['areReduc', 'ARE maintenue : déduction de la rémunération (%)'], ['areCap', 'ARE maintenue : plafond du cumul (% des droits)'],
+    ['arcePct', 'ARCE : part des droits restants (%)'], ['partieFixe', 'Partie fixe de l’allocation (€ / jour)'],
+    ['tauxSJR1', 'Formule 1 : part du SJR (%)'], ['tauxSJR2', 'Formule 2 : part du SJR (%)'], ['ajMin', 'Allocation minimale (€ / jour)'],
+    ['plafondSJR', 'Plafond de l’allocation (% du SJR)'], ['coefDuree', 'Coefficient de durée'], ['dureeMin', 'Durée minimale (jours)'],
+    ['dureeMax', 'Durée maximale, moins de 55 ans (jours)'], ['dureeMaxRC', 'Durée maximale après rupture conventionnelle, moins de 55 ans (jours)'],
+    ['degCoef', 'Dégressivité à partir du 7e mois (% conservé)'], ['degPlancher', 'Plancher de dégressivité (€ / jour)']]]
+];
+
+const clone = o => JSON.parse(JSON.stringify(o));
+let S = clone(DEFAULTS);
+let view = { scen: 'real', reg: 'IS', mode: 'expert' };
+let LAST = null;
+const charts = {};
+
+const $ = s => document.querySelector(s);
+const eur = (n, dec) => (n == null || !isFinite(n)) ? 'n.d.' : Math.abs(n) < (dec ? 0.005 : 0.5) ? '0 €' : (Math.round(n * (dec ? 100 : 1)) / (dec ? 100 : 1)).toLocaleString('fr-FR', { maximumFractionDigits: dec ? 2 : 0 }) + ' €';
+const num = n => (n == null || !isFinite(n)) ? 'n.d.' : Math.round(n).toLocaleString('fr-FR');
+const MOIS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+const moisLabel = m => { const k = S.startMonth - 1 + m; return MOIS[k % 12] + ' ' + String(S.startYear + Math.floor(k / 12)).slice(2); };
+const yLabel = y => 'Année ' + (y + 1);
+
+function getPath(o, path) { return path.split('.').reduce((a, k) => a == null ? a : a[k], o); }
+function setPath(o, path, v) { const ks = path.split('.'); const last = ks.pop(); const t = ks.reduce((a, k) => a[k], o); t[last] = v; }
+
+function bindInputs() {
+  document.querySelectorAll('[data-k]').forEach(el => {
+    const k = el.dataset.k, v = getPath(S, k);
+    if (el.type === 'checkbox') el.checked = !!v; else el.value = v;
+    el.oninput = el.onchange = () => {
+      let val;
+      if (el.type === 'checkbox') val = el.checked;
+      else if (el.type === 'number') { val = parseFloat(String(el.value).replace(',', '.')); if (isNaN(val)) val = 0; }
+      else if (el.tagName === 'SELECT' && /^(startMonth|delai)$/.test(k)) val = +el.value;
+      else val = el.value;
+      setPath(S, k, val);
+      if (k === 'aj') S.sjr = 0;
+      schedule();
+    };
+  });
+}
+function renderParams() {
+  const box = $('#paramsBox'); box.innerHTML = '';
+  for (const [title, defs] of PARAM_DEFS) {
+    const h = document.createElement('h4'); h.textContent = title; box.appendChild(h);
+    for (const [k, label, kind] of defs) {
+      const row = document.createElement('label');
+      row.className = 'prow' + (kind === 'txt' ? ' txt' : '');
+      row.innerHTML = `<span>${label}</span><input ${kind === 'txt' ? 'type="text"' : 'type="number" step="any"'} data-k="params.${k}">`;
+      box.appendChild(row);
+    }
+  }
+  const n = document.createElement('p'); n.className = 'note';
+  n.textContent = 'Valeurs 2026 issues des textes publiés ; la décote et l’abattement de 10 % sont estimés (indexation +0,9 %). Mettez-les à jour chaque année.';
+  box.appendChild(n);
+}
+function renderLists() {
+  const lp = $('#listPro'); lp.innerHTML = '';
+  S.chargesPro.forEach((c, i) => {
+    const r = document.createElement('div'); r.className = 'crow';
+    r.innerHTML = `<div class="l1"><input type="text" data-k="chargesPro.${i}.label" aria-label="Nom de la charge" title="${String(c.label).replace(/"/g, '&quot;')}">
+        <button type="button" class="del" title="Supprimer" aria-label="Supprimer ${String(c.label).replace(/"/g, '&quot;')}" data-del="pro" data-i="${i}">×</button></div>
+      <div class="l2">
+        <label class="money"><input type="number" data-k="chargesPro.${i}.montant" step="10" aria-label="Montant HT"><span>€</span></label>
+        <select data-k="chargesPro.${i}.freq" aria-label="Fréquence"><option value="mois">par mois</option><option value="an">par an</option><option value="unique">une fois</option></select>
+        <select data-k="chargesPro.${i}.tva" aria-label="TVA"><option value="20">TVA 20 %</option><option value="10">TVA 10 %</option><option value="5.5">TVA 5,5 %</option><option value="0">Sans TVA</option></select>
+      </div>`;
+    lp.appendChild(r);
+  });
+  const ls = $('#listPerso'); ls.innerHTML = '';
+  S.chargesPerso.forEach((c, i) => {
+    const r = document.createElement('div'); r.className = 'lrow perso';
+    r.innerHTML = `<input type="text" data-k="chargesPerso.${i}.label"><input type="number" data-k="chargesPerso.${i}.montant" step="10">
+      <button type="button" class="del" title="Supprimer" aria-label="Supprimer" data-del="perso" data-i="${i}">×</button>`;
+    ls.appendChild(r);
+  });
+  document.querySelectorAll('[data-del]').forEach(b => b.onclick = () => {
+    (b.dataset.del === 'pro' ? S.chargesPro : S.chargesPerso).splice(+b.dataset.i, 1);
+    renderLists(); bindInputs(); schedule();
+  });
+  // TVA : les selects renvoient une chaîne, on la convertit
+  document.querySelectorAll('select[data-k$=".tva"]').forEach(el => el.onchange = () => { setPath(S, el.dataset.k, parseFloat(el.value)); schedule(); });
+}
+document.querySelectorAll('[data-add]').forEach(b => b.onclick = () => {
+  if (b.dataset.add === 'pro') S.chargesPro.push({ label: 'Nouvelle charge', montant: 0, freq: 'mois', tva: 20 });
+  else S.chargesPerso.push({ label: 'Nouvelle charge', montant: 0 });
+  renderLists(); bindInputs(); schedule();
+});
+function segs() {
+  for (const [id, key] of [['#segMode', 'mode'], ['#segScen', 'scen'], ['#segReg', 'reg']]) {
+    document.querySelectorAll(id + ' button').forEach(b => {
+      b.classList.toggle('on', b.dataset.v === view[key]);
+      b.onclick = () => { view[key] = b.dataset.v; segs(); if (key === 'mode') applyMode(); compute(); };
+    });
+  }
+}
+function applyMode() {
+  document.body.classList.toggle('mode-simple', view.mode === 'simple');
+  document.body.classList.toggle('mode-expert', view.mode === 'expert');
+  if (view.mode === 'expert') { renderLists(); bindInputs(); }
+  if (typeof go === 'function') go(0);
+}
+/* Mode simplifié : champs globaux pour les charges */
+const totalProMois = () => S.chargesPro.reduce((a, c) => a + (c.freq === 'mois' ? (+c.montant || 0) : c.freq === 'an' ? (+c.montant || 0) / 12 : 0), 0);
+const totalUnique = () => S.chargesPro.reduce((a, c) => a + (c.freq === 'unique' ? (+c.montant || 0) : 0), 0);
+const totalPerso = () => S.chargesPerso.reduce((a, c) => a + (+c.montant || 0), 0);
+$('#sPro').oninput = e => {
+  const v = parseFloat(String(e.target.value).replace(',', '.')) || 0;
+  S.chargesPro = [{ label: 'Charges professionnelles (estimation globale)', montant: v, freq: 'mois', tva: 20 }].concat(S.chargesPro.filter(c => c.freq === 'unique'));
+  schedule();
+};
+$('#sPerso').oninput = e => {
+  const v = parseFloat(String(e.target.value).replace(',', '.')) || 0;
+  S.chargesPerso = [{ label: 'Charges personnelles (estimation globale)', montant: v }];
+  schedule();
+};
+/* Mode simplifié : choix automatiques (droits au chômage, meilleure stratégie) */
+function autoSimple() {
+  const p = SIM.norm(S.params);
+  if (S.droitChomage === 'non') { S.chomage = 'aucune'; if (S.remMode === 'are') S.remMode = 'opti'; return null; }
+  const dr = SIM.droitsChomage(S, p);
+  S.aj = dr.aj; S.sjr = Math.round(dr.sjr * 100) / 100;
+  if (S.age55 !== 'oui') S.joursRestants = dr.jours;
+  const cands = [{ chomage: 'ARE', remMode: 'opti' }, { chomage: 'ARE', remMode: 'are' }];
+  if (S.acre) cands.push({ chomage: 'ARCE', remMode: 'opti' });
+  let best = null;
+  for (const c of cands) {
+    const r = SIM.simulate(Object.assign({}, S, c), 'real', view.reg, c.chomage);
+    const t = r.years.reduce((a, y) => a + y.netPerso, 0);
+    if (!best || t > best.t) best = { c, t };
+  }
+  S.chomage = best.c.chomage; S.remMode = best.c.remMode;
+  return dr;
+}
+
+let timer = null;
+function schedule() { clearTimeout(timer); timer = setTimeout(compute, 180); }
+
+function compute() {
+  if (view.mode === 'simple') {
+    const dr = autoSimple();
+    $('#sChomage').style.display = S.droitChomage === 'oui' ? '' : 'none';
+    $('#sDroits').textContent = dr ? `Droits estimés : ${eur(dr.aj, 1)} bruts / jour (≈ ${eur(dr.mensuel)} / mois) pendant ${(dr.jours / 30.4).toFixed(1).replace('.', ',')} mois, sur la base de 24 mois travaillés.` : '';
+    if (document.activeElement !== $('#sPro')) $('#sPro').value = Math.round(totalProMois());
+    if (document.activeElement !== $('#sPerso')) $('#sPerso').value = Math.round(totalPerso());
+    $('#sProHint').textContent = `Comptable, assurance, logiciels, déplacements… plus ${eur(totalUnique())} de frais de démarrage.`;
+    $('#caPreviewS').textContent = 'CA : ' + [0, 1, 2].map(y => eur(S.tjm[y] * S.jours[y])).join(' · ');
+    document.querySelectorAll('.simple [data-k]').forEach(el => { if (document.activeElement !== el) { const v = getPath(S, el.dataset.k); if (el.type !== 'checkbox') el.value = v; } });
+  }
+  $('#remManuelBox').style.display = S.remMode === 'manuel' ? '' : 'none';
+  $('#remMinBox').style.display = S.remMode !== 'manuel' ? '' : 'none';
+  $('#remAreNote').style.display = S.remMode === 'are' ? '' : 'none';
+  const dr = SIM.droitsChomage(S, SIM.norm(S.params));
+  $('#estimOut').textContent = S.age55 === 'oui'
+    ? `Allocation estimée : ${eur(dr.aj, 1)} bruts / jour (≈ ${eur(dr.mensuel)} / mois). Après 55 ans, saisissez la durée notifiée par France Travail.`
+    : `Allocation estimée : ${eur(dr.aj, 1)} bruts / jour (≈ ${eur(dr.mensuel)} / mois) · ${dr.jours} jours de droits (≈ ${(dr.jours / 30.4).toFixed(1).replace('.', ',')} mois, plafond ${dr.plafond} jours).`;
+  const sumF = f => S.chargesPro.reduce((a, c) => a + (c.freq === f ? (+c.montant || 0) : 0), 0);
+  const mensuel = sumF('mois'), annuel = sumF('an'), unique = sumF('unique');
+  $('#totPro').innerHTML = `<b>${eur(mensuel * 12 + annuel)} HT par an</b> de charges récurrentes (${eur(mensuel)} / mois + ${eur(annuel)} / an)<br>plus ${eur(unique)} HT au démarrage · montants hors taxes`;
+  $('#caPreview').textContent = 'CA réaliste : ' + [0, 1, 2].map(y => yLabel(y) + ' ' + eur(S.tjm[y] * S.jours[y])).join(' · ');
+
+  const main = SIM.simulate(S, view.scen, view.reg, S.chomage);
+  const scens = { pess: SIM.simulate(S, 'pess', view.reg, S.chomage), real: SIM.simulate(S, 'real', view.reg, S.chomage), opt: SIM.simulate(S, 'opt', view.reg, S.chomage) };
+  const regs = { IS: SIM.simulate(S, view.scen, 'IS', S.chomage), IR: SIM.simulate(S, view.scen, 'IR', S.chomage) };
+  const remOpt = S.remMode === 'manuel' ? S : Object.assign({}, S, { remMode: 'opti' });
+  const choms = { ARE: SIM.simulate(remOpt, view.scen, view.reg, 'ARE'), ARE0: SIM.simulate(Object.assign({}, S, { remMode: 'are' }), view.scen, view.reg, 'ARE'),
+    ARCE: SIM.simulate(remOpt, view.scen, view.reg, 'ARCE'), aucune: SIM.simulate(remOpt, view.scen, view.reg, 'aucune') };
+  const pm = SIM.pointMort(S, view.reg);
+  LAST = { main, scens, regs, choms, pm };
+  renderVerdict(regs, choms);
+
+  renderKpis(main, pm);
+  renderAlerts(main);
+  renderSynth(main);
+  renderCompare(scens, regs, choms);
+  renderMonths(main);
+  renderCharts(main);
+  renderPrintHyp();
+}
+
+function renderVerdict(regs, choms) {
+  const opts = [];
+  const lab = { ARE: 'ARE maintenue', ARE0: 'ARE sans rémunération en année 1', ARCE: 'ARCE', aucune: 'sans allocation' };
+  const tot3 = r => r.years.reduce((a, y) => a + y.netPerso, 0);
+  for (const reg of ['IS', 'IR']) {
+    const keys = S.chomage === 'aucune' ? ['aucune'] : ['ARE', 'ARE0', 'ARCE'];
+    for (const k of keys) {
+      if (k === 'ARCE' && !S.acre) continue;
+      if (k === 'ARE0' && reg === 'IR') continue;
+      const inp = k === 'ARE0' ? Object.assign({}, S, { remMode: 'are' }) : (S.remMode === 'manuel' ? S : Object.assign({}, S, { remMode: 'opti' }));
+      const r = reg === view.reg ? (choms[k] || SIM.simulate(inp, view.scen, reg, k === 'ARE0' ? 'ARE' : k)) : SIM.simulate(inp, view.scen, reg, k === 'ARE0' ? 'ARE' : k);
+      opts.push({ reg, k, r, t: tot3(r) });
+    }
+  }
+  opts.sort((a, b) => b.t - a.t);
+  const b = opts[0], sc = { pess: 'pessimiste', real: 'réaliste', opt: 'optimiste' }[view.scen];
+  $('#verdict').innerHTML = `<span class="tag">Meilleure combinaison</span><span><b>${b.reg === 'IS' ? 'IS' : 'Option IR'}${b.k === 'aucune' ? '' : ' + ' + lab[b.k]}</b> · ${eur(b.r.years[0].netMois)} nets / mois en année 1, ${eur(b.t / 36)} en moyenne sur 3 ans (scénario ${sc})${opts[1] ? ` · ${eur(b.t - opts[1].t)} de plus sur 3 ans que l’option suivante` : ''}.</span>`;
+}
+
+function renderKpis(r, pm) {
+  const Y = r.years;
+  const minCash = r.months.reduce((a, b) => b.cash < a.cash ? b : a, r.months[0]);
+  const end = r.months[r.months.length - 1].cash;
+  const k = [];
+  k.push({ t: 'Revenu net mensuel · année 1', v: eur(Y[0].netMois), cls: Y[0].netMois < 0 ? 'neg' : '', s: `Année 2 : ${eur(Y[1].netMois)} · Année 3 : ${eur(Y[2].netMois)}` });
+  k.push({ t: 'Reste à vivre mensuel · année 1', v: eur(Y[0].resteAVivre), cls: Y[0].resteAVivre < 0 ? 'neg' : 'pos', s: `Année 2 : ${eur(Y[1].resteAVivre)} · Année 3 : ${eur(Y[2].resteAVivre)}` });
+  k.push(pm.ca == null
+    ? { t: 'CA nécessaire pour vivre', v: 'hors d’atteinte', cls: 'neg', s: 'Revoyez les charges' }
+    : { t: 'CA nécessaire pour vivre (point mort)', v: eur(pm.ca), s: `TJM minimum ${eur(pm.joursY2 ? pm.ca / pm.joursY2 : NaN)} sur ${num(pm.joursY2)} jours · seuil société ${eur(pm.seuilSociete)}` });
+  const pr = r.pr, M = r.months.length;
+  let aEnc = 0;
+  for (let m = Math.max(0, M - pr.delay); m < M; m++) aEnc += pr.ca[m] * (pr.liable[m] ? 1 + r.p.tvaTaux / 100 : 1);
+  k.push({ t: 'Trésorerie société · fin année 3', v: eur(end), cls: end < 0 ? 'neg' : '',
+    s: (minCash.cash < 0 ? `Apport supplémentaire à prévoir : ${eur(-minCash.cash)} (point bas en ${moisLabel(minCash.m)})` : `Point bas : ${eur(minCash.cash)} en ${moisLabel(minCash.m)}`) +
+      (aEnc > 0.5 ? ` · plus ${eur(aEnc)} de factures à encaisser` : '') });
+  $('#kpis').innerHTML = k.map(x => `<div class="kpi"><div class="t">${x.t}</div><div class="v ${x.cls || ''}">${x.v}</div><div class="s">${x.s}</div></div>`).join('');
+}
+
+function renderAlerts(r) {
+  const a = [];
+  const p = r.p;
+  for (const e of r.pr.tvaEvents) {
+    if (e.type === 'prev') a.push(['warn', `${yLabel(e.y)} : franchise de TVA perdue, le CA de l’année précédente dépasse ${eur(p.franchise1)}. TVA facturée toute l’année.`]);
+    else a.push(['warn', `${yLabel(e.y)} : seuil de ${eur(p.franchise2)} dépassé en ${moisLabel(e.m)}. TVA facturée à partir de ce mois.`]);
+  }
+  const neg = r.months.filter(m => m.cash < 0);
+  if (neg.length) a.push(['danger', `Trésorerie de la société négative sur ${neg.length} mois (dès ${moisLabel(neg[0].m)}). Prévoyez plus d’apport, un délai de paiement plus court ou une rémunération plus faible.`]);
+  const ravNeg = r.years.filter(y => y.resteAVivre < 0);
+  if (ravNeg.length) a.push(['danger', `Reste à vivre négatif en ${ravNeg.map(y => yLabel(y.y).toLowerCase()).join(', ')} : vos revenus ne couvrent pas vos charges personnelles.`]);
+  const persNeg = r.months.find(m => m.cumP < 0);
+  if (persNeg && !ravNeg.length) a.push(['warn', `Votre solde personnel cumulé devient négatif en ${moisLabel(persNeg.m)} : les dividendes n’arrivent qu’en juin de l’année suivante, prévoyez une épargne de précaution.`]);
+  const areM = r.months.filter(m => m.are > 0.5);
+  if (r.chomage === 'ARE' && areM.length) {
+    const totA = areM.reduce((a, m) => a + m.are, 0);
+    a.push(['info', `ARE versée de ${moisLabel(areM[0].m)} à ${moisLabel(areM[areM.length - 1].m)} (${areM.length} mois), ${eur(totA)} nets au total : le cumul avec la création est plafonné à ${r.p.areCap} % des droits restants.`]);
+  }
+  if (r.chomage === 'ARE' && S.remMode === 'are' && r.regime === 'IR') a.push(['warn', 'Option IR : le bénéfice est déclaré à France Travail comme rémunération, la stratégie « aucune rémunération en année 1 » ne s’applique qu’à l’IS.']);
+  if (S.chomage === 'ARCE' && !S.acre) a.push(['warn', 'L’ARCE suppose d’avoir obtenu l’ACRE : cochez-la ou choisissez l’ARE maintenue.']);
+  if (r.regime === 'IS' && r.years.some(y => y.trimestres < 4)) a.push(['info', `Retraite : seulement ${r.years.map(y => y.trimestres).join(' / ')} trimestres validés selon les années. Une rémunération minimale dans la section 4 permet de viser 4 trimestres.`]);
+  if (r.regime === 'IS' && r.years.some(y => y.Dex > 0)) a.push(['info', 'Une partie des dividendes dépasse 10 % du capital et du compte courant : elle supporte les cotisations TNS. Augmenter le capital ou le compte courant réduit cet effet.']);
+  if (r.regime === 'IR') a.push(['info', 'Option IR : possible pour une SARL de moins de 5 ans sous conditions, pendant 5 exercices au plus.']);
+  const rank = { danger: 0, warn: 1, info: 2 };
+  a.sort((x, y) => rank[x[0]] - rank[y[0]]);
+  const box = $('#alerts');
+  const wasOpen = box.querySelector('.apanel') && !box.querySelector('.apanel').hidden;
+  if (!a.length) { box.innerHTML = '<div class="alert ok">Aucune alerte : trésorerie, TVA et reste à vivre sont au vert.</div>'; return; }
+  const nAlert = a.filter(x => x[0] !== 'info').length;
+  box.innerHTML = `<div class="alert ${a[0][0]}" title="${a[0][1].replace(/"/g, '&quot;')}">${a[0][1]}</div>` +
+    (a.length > 1 ? `<button type="button" class="abtn" aria-expanded="${wasOpen}">Tous les points${nAlert ? `<span class="n">${nAlert}</span>` : ''} (${a.length})</button>` : '') +
+    `<div class="apanel"${wasOpen ? '' : ' hidden'}>${a.map(([c, t]) => `<div class="alert ${c}">${t}</div>`).join('')}</div>`;
+  const b = box.querySelector('.abtn'), pnl = box.querySelector('.apanel');
+  if (b) b.onclick = e => { e.stopPropagation(); pnl.hidden = !pnl.hidden; b.setAttribute('aria-expanded', !pnl.hidden); };
+}
+
+function rowsFor(regime) {
+  const R = [];
+  const add = (label, f, opt = {}) => R.push({ label, f, ...opt });
+  add('Chiffre d’affaires HT', y => y.CA, { cls: 'strong' });
+  add('Jours facturés', y => y.jours, { fmt: num, cls: 'sub' });
+  add('Charges professionnelles', y => -y.CH);
+  if (regime === 'IS') {
+    add('Résultat avant rémunération', y => y.RAR, { cls: 'sep' });
+    add('Rémunération nette du gérant', y => -y.N);
+    add('Cotisations sociales TNS', y => -y.cot.total);
+    add('dont réduction ACRE', y => y.cot.exo, { cls: 'sub', hideZero: true });
+    add('Résultat avant IS', y => y.resAvIS);
+    add('Impôt sur les sociétés', y => -y.IS);
+    add('Résultat net', y => y.resNet, { cls: 'strong' });
+    add('Dividendes versés au gérant (en N+1)', y => y.Dg, { cls: 'sep' });
+    add('dont soumis aux cotisations TNS', y => y.Dex, { cls: 'sub', hideZero: true });
+    add('Cotisations sur dividendes', y => -y.cotDiv, { hideZero: true });
+    add('Conservé dans la société', y => y.resNet - y.D, { cls: 'sub' });
+  } else {
+    add('Bénéfice (quote-part du gérant)', y => y.Pg, { cls: 'sep' });
+    add('Cotisations sociales TNS', y => -y.cot.total);
+    add('dont réduction ACRE', y => y.cot.exo, { cls: 'sub', hideZero: true });
+    add('Bénéfice imposable', y => y.bnc, { cls: 'sub' });
+  }
+  add('ARE perçue', y => y.ARE, { cls: 'sep', hideZero: true });
+  add('ARCE perçue', y => y.ARCE, { hideZero: true });
+  add('Impôt sur le revenu', y => -y.tax.ir);
+  if (regime === 'IS') {
+    add('Prélèvements sociaux sur dividendes', y => -y.tax.ps, { hideZero: true });
+    add('Imposition des dividendes', y => y.tax.choix, { fmt: v => v, cls: 'sub' });
+  }
+  add('Revenu net disponible (an)', y => y.netPerso, { cls: 'strong sep' });
+  add('Revenu net mensuel moyen', y => y.netMois, { cls: 'strong' });
+  add('Charges personnelles / mois', y => -y.chargesPersoM);
+  add('Reste à vivre / mois', y => y.resteAVivre, { cls: 'strong' });
+  add('Trimestres de retraite validés', y => y.trimestres, { fmt: v => v + ' / 4', cls: 'sub sep' });
+  return R;
+}
+function compactRows(regime) {
+  const R = [];
+  const add = (label, f, opt = {}) => R.push({ label, f, ...opt });
+  add('Chiffre d’affaires HT', y => y.CA, { cls: 'strong' });
+  add('Charges professionnelles', y => -y.CH);
+  if (regime === 'IS') {
+    add('Rémunération nette', y => -y.N);
+    add('Cotisations sociales', y => -(y.cot.total + y.cotDiv));
+    add('Impôt sur les sociétés', y => -y.IS);
+    add('Dividendes au gérant (bruts)', y => y.Dg);
+  } else {
+    add('Cotisations sociales', y => -y.cot.total);
+    add('Bénéfice après cotisations', y => y.Pg - y.cot.total);
+  }
+  add('Allocation chômage (ARE / ARCE)', y => y.ARE + y.ARCE, { hideZero: true });
+  add('Impôts personnels (IR' + (regime === 'IS' ? ' et PS' : '') + ')', y => -(y.tax.ir + (y.tax.ps || 0)));
+  add('Revenu net disponible / an', y => y.netPerso, { cls: 'strong sep' });
+  add('Revenu net / mois', y => y.netMois, { cls: 'strong' });
+  add('Reste à vivre / mois', y => y.resteAVivre, { cls: 'strong' });
+  add('Trimestres de retraite', y => y.trimestres, { fmt: v => v + ' / 4', cls: 'sub' });
+  return R;
+}
+function fillTable(el, r, rowsDef, noTotal) {
+  const rows = rowsDef.filter(x => !x.hideZero || r.years.some(y => Math.abs(x.f(y)) > 0.5));
+  let h = '<thead><tr><th></th>' + r.years.map(y => `<th>${yLabel(y.y)}</th>`).join('') + (noTotal ? '' : '<th>Total</th>') + '</tr></thead><tbody>';
+  for (const row of rows) {
+    const vals = r.years.map(row.f);
+    const fm = row.fmt || eur;
+    const isNum = typeof vals[0] === 'number';
+    const total = isNum && !/mensuel|\/ mois|Trimestres|Jours/.test(row.label) ? vals.reduce((a, b) => a + b, 0) : null;
+    h += `<tr class="${row.cls || ''}"><td>${row.label}</td>` + vals.map(v => `<td class="${isNum && v < -0.5 && /Résultat|Reste|net|Bénéfice/.test(row.label) ? 'neg' : ''}">${fm(v)}</td>`).join('') +
+      (noTotal ? '' : `<td>${total == null ? (/Jours/.test(row.label) ? num(vals.reduce((a, b) => a + b, 0)) : '') : fm(total)}</td>`) + '</tr>';
+  }
+  el.innerHTML = h + '</tbody>';
+}
+function renderSynth(r) {
+  const sub = `${{ pess: 'pessimiste', real: 'réaliste', opt: 'optimiste' }[r.scen]} · ${r.regime === 'IS' ? 'IS' : 'option IR'} · ${{ ARE: 'ARE maintenue', ARCE: 'ARCE', aucune: 'sans allocation' }[r.chomage]}`;
+  $('#synthSub').textContent = sub;
+  $('#detailSub').textContent = sub;
+  fillTable($('#tblSynth'), r, compactRows(r.regime), true);
+  fillTable($('#tblDetail'), r, rowsFor(r.regime));
+}
+
+function tot(r) {
+  const n = r.years.reduce((a, y) => a + y.netPerso, 0);
+  return { net: n, mois: n / 36, y1: r.years[0].netMois, rav1: r.years[0].resteAVivre, cash: r.months[35].cash, minCash: Math.min(...r.months.map(m => m.cash)), ca: r.years.reduce((a, y) => a + y.CA, 0) };
+}
+function cmpTable(el, cols, rows) {
+  const T = cols.map(c => tot(c.r));
+  let h = '<thead><tr><th></th>' + cols.map(c => `<th>${c.name}</th>`).join('') + '</tr></thead><tbody>';
+  for (const [label, key, best] of rows) {
+    const vals = T.map(t => t[key]);
+    const bi = best ? vals.indexOf(Math.max(...vals)) : -1;
+    h += `<tr><td>${label}</td>` + vals.map((v, i) => `<td class="${i === bi ? 'best' : ''}${v < 0 ? ' neg' : ''}">${eur(v)}</td>`).join('') + '</tr>';
+  }
+  el.innerHTML = h + '</tbody>';
+}
+function renderCompare(scens, regs, choms) {
+  cmpTable($('#tblScen'), [{ name: 'Pessim.', r: scens.pess }, { name: 'Réaliste', r: scens.real }, { name: 'Optim.', r: scens.opt }],
+    [['CA sur 3 ans', 'ca'], ['Revenu net 3 ans', 'net'], ['Net / mois, an 1', 'y1'], ['Reste à vivre, an 1', 'rav1'], ['Tréso au plus bas', 'minCash']]);
+  cmpTable($('#tblReg'), [{ name: 'IS', r: regs.IS }, { name: 'Option IR', r: regs.IR }],
+    [['Revenu net 3 ans', 'net', true], ['Net / mois moyen', 'mois', true], ['Net / mois, an 1', 'y1', true], ['Tréso au plus bas', 'minCash']]);
+  cmpTable($('#tblChom'), [{ name: 'ARE + rém.', r: choms.ARE }, { name: 'ARE 0 € an 1', r: choms.ARE0 }, { name: 'ARCE', r: choms.ARCE }, { name: 'Aucune', r: choms.aucune }],
+    [['Revenu net 3 ans', 'net', true], ['Net / mois, an 1', 'y1', true], ['Reste à vivre, an 1', 'rav1', true], ['Tréso au plus bas', 'minCash', true]]);
+  if (!window.Chart) return;
+  const mini = (key, canvas, series) => {
+    const data = { labels: ['Année 1', 'Année 2', 'Année 3'], datasets: series.map(([label, r, color]) => ({ label, data: r.years.map(y => Math.round(y.netMois)), backgroundColor: color, borderRadius: 3, maxBarThickness: 34 })) };
+    const opts = { responsive: true, maintainAspectRatio: false, animation: false,
+      plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, boxHeight: 10, padding: 8, font: { size: 11 } } }, title: { display: true, text: 'Revenu net mensuel', align: 'start', font: { size: 11.5, weight: '600' }, padding: { bottom: 4 } },
+        tooltip: { callbacks: { label: c => c.dataset.label + ' : ' + Math.round(c.parsed.y).toLocaleString('fr-FR') + ' € / mois' } } },
+      scales: { x: { grid: { display: false } }, y: { ticks: { callback: v => v.toLocaleString('fr-FR') + ' €' }, grid: { color: '#eef1f5' } } } };
+    if (charts[key]) { charts[key].data = data; charts[key].update(); } else charts[key] = new Chart($(canvas), { type: 'bar', data, options: opts });
+  };
+  mini('cs', '#chScen', [['Pessimiste', scens.pess, '#9aa8ba'], ['Réaliste', scens.real, '#1f3a5f'], ['Optimiste', scens.opt, '#0f6e6a']]);
+  mini('cr', '#chReg', [['IS', regs.IS, '#1f3a5f'], ['Option IR', regs.IR, '#c9822b']]);
+  mini('cc', '#chChom', [['ARE + rémunération', choms.ARE, '#1f3a5f'], ['ARE, 0 € en année 1', choms.ARE0, '#c9822b'], ['ARCE', choms.ARCE, '#0f6e6a'], ['Aucune', choms.aucune, '#9aa8ba']]);
+}
+
+function renderMonths(r) {
+  const IS = r.regime === 'IS';
+  const cols = [['Mois', m => moisLabel(m.m), 1], ['CA HT', m => m.ca], ['Encaissé TTC', m => m.enc], ['Charges TTC', m => -m.charges], ['TVA reversée', m => -m.tva],
+    IS ? ['Rémunération', m => -m.sal] : ['Prélèvements', m => -m.drawG], ['Cotisations', m => -m.cot], ...(IS ? [['IS', m => -m.isP], ['Dividendes', m => -m.div]] : []),
+    ['Tréso société', m => m.cash], ['ARE / ARCE', m => m.are + m.arce], ['Revenus perso nets', m => m.inc], ['Charges perso', m => -m.chPerso], ['Solde perso cumulé', m => m.cumP]];
+  let h = '<thead><tr>' + cols.map(c => `<th>${c[0]}</th>`).join('') + '</tr></thead><tbody>';
+  for (const m of r.months) h += `<tr class="${m.m % 12 === 0 && m.m ? 'sep' : ''}">` + cols.map(c => { const v = c[1](m); return c[2] ? `<td>${v}${m.liable ? '' : ''}</td>` : `<td class="${/Tréso|cumulé/.test(c[0]) && v < 0 ? 'neg' : ''}">${eur(v)}</td>`; }).join('') + '</tr>';
+  $('#tblMois').innerHTML = h + '</tbody>';
+}
+
+function renderCharts(r) {
+  if (!window.Chart) return;
+  Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
+  Chart.defaults.font.size = 12;
+  Chart.defaults.color = '#5b6b7f';
+  const labels = r.months.map(m => moisLabel(m.m));
+  const dataT = {
+    labels, datasets: [
+      { label: 'Trésorerie société', data: r.months.map(m => Math.round(m.cash)), borderColor: '#1f3a5f', backgroundColor: '#1f3a5f', tension: .25, pointRadius: 0, borderWidth: 2 },
+      { label: 'Solde personnel cumulé', data: r.months.map(m => Math.round(m.cumP)), borderColor: '#0f6e6a', backgroundColor: '#0f6e6a', tension: .25, pointRadius: 0, borderWidth: 2, borderDash: [5, 4] }
+    ]
+  };
+  const money = v => Math.round(v).toLocaleString('fr-FR') + ' €';
+  const optsT = { responsive: true, maintainAspectRatio: false, animation: false, interaction: { mode: 'index', intersect: false },
+    plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, boxHeight: 10, padding: 8, font: { size: 11 } } }, tooltip: { callbacks: { label: c => c.dataset.label + ' : ' + money(c.parsed.y) } } },
+    scales: { y: { ticks: { callback: v => (v / 1000).toLocaleString('fr-FR') + ' k€' }, grid: { color: '#eef1f5' } }, x: { ticks: { maxTicksLimit: 7, maxRotation: 0, autoSkipPadding: 12 }, grid: { display: false } } } };
+  if (charts.t) { charts.t.data = dataT; charts.t.update(); } else charts.t = new Chart($('#chTreso'), { type: 'line', data: dataT, options: optsT });
+
+  const dataP = { labels, datasets: [
+    { type: 'line', label: 'Charges personnelles', data: r.months.map(m => Math.round(m.chPerso)), borderColor: '#b4534b', backgroundColor: '#b4534b', pointRadius: 0, borderWidth: 2, stepped: true },
+    { type: 'bar', label: 'Revenus nets du mois', data: r.months.map(m => Math.round(m.inc)), backgroundColor: r.months.map(m => m.inc < m.chPerso ? '#d9a39e' : '#0f6e6a'), borderRadius: 2 }
+  ] };
+  if (charts.p) { charts.p.data = dataP; charts.p.update(); } else charts.p = new Chart($('#chPerso'), { data: dataP, options: Object.assign({}, optsT, { scales: { x: optsT.scales.x, y: Object.assign({}, optsT.scales.y, { beginAtZero: true }) } }) });
+
+  const Y = r.years, IS = r.regime === 'IS';
+  const ds = IS ? [
+    ['Charges pro', Y.map(y => y.CH), '#9aa8ba'], ['Cotisations sociales', Y.map(y => y.cot.total), '#c9822b'], ['IS', Y.map(y => y.IS), '#b4534b'],
+    ['Rémunération nette', Y.map(y => y.N), '#1f3a5f'], ['Dividendes gérant (bruts)', Y.map(y => y.Dg), '#0f6e6a'],
+    ['Dividendes autres associés', Y.map(y => y.Do), '#7fb8b4'], ['Conservé / perte', Y.map(y => y.resNet - y.D), '#d6dde6']
+  ] : [
+    ['Charges pro', Y.map(y => y.CH), '#9aa8ba'], ['Cotisations sociales', Y.map(y => y.cot.total), '#c9822b'],
+    ['Revenu du gérant avant IR', Y.map(y => y.Pg - y.cot.total), '#1f3a5f'], ['Part des autres associés', Y.map(y => y.RAR * (1 - S.partGerant / 100)), '#7fb8b4']
+  ];
+  const dataR = { labels: Y.map(y => yLabel(y.y)), datasets: ds.filter(d => d[1].some(v => Math.abs(v) > 0.5)).map(d => ({ label: d[0], data: d[1].map(Math.round), backgroundColor: d[2], borderWidth: 0 })) };
+  const optsR = { responsive: true, maintainAspectRatio: false, animation: false,
+    plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, boxHeight: 10, padding: 8, font: { size: 11 } } }, tooltip: { callbacks: { label: c => c.dataset.label + ' : ' + money(c.parsed.y) } } },
+    scales: { x: { stacked: true, grid: { display: false } }, y: { stacked: true, ticks: { callback: v => (v / 1000).toLocaleString('fr-FR') + ' k€' }, grid: { color: '#eef1f5' } } } };
+  if (charts.r) { charts.r.data = dataR; charts.r.update(); } else charts.r = new Chart($('#chRep'), { type: 'bar', data: dataR, options: optsR });
+}
+
+function renderPrintHyp() {
+  const proAn = S.chargesPro.reduce((a, c) => a + (+c.montant || 0) * (c.freq === 'mois' ? 12 : c.freq === 'an' ? 1 : 0), 0);
+  const unique = S.chargesPro.reduce((a, c) => a + (c.freq === 'unique' ? (+c.montant || 0) : 0), 0);
+  const ch = { ARE: 'ARE maintenue', ARCE: 'ARCE', aucune: 'aucune' }[S.chomage];
+  $('#printHyp').innerHTML = `<h3>Vos hypothèses</h3><ul>
+    <li>Démarrage en ${MOIS[S.startMonth - 1]} ${S.startYear} · capital ${eur(S.capital)} · compte courant ${eur(S.cca)} · détention ${S.partGerant} %</li>
+    <li>TVA : ${S.tva === 'franchise' ? 'franchise en base' : 'assujetti'} · paiement des clients à ${S.delai} jours</li>
+    <li>TJM ${S.tjm.map(v => eur(v)).join(' / ')} · jours facturés ${S.jours.join(' / ')} · montée en charge ${S.ramp} mois · août à ${S.aout} %</li>
+    <li>Scénarios : pessimiste ${S.scen.pess.j} % de jours et ${S.scen.pess.t} % de TJM · optimiste +${S.scen.opt.j} % et +${S.scen.opt.t} %</li>
+    <li>Charges pro récurrentes ≈ ${eur(proAn)} / an, plus ${eur(unique)} au démarrage · inflation ${S.inflation} %</li>
+    <li>Charges personnelles ${eur(S.chargesPerso.reduce((a, c) => a + (+c.montant || 0), 0))} / mois · ${S.parts} part(s) fiscale(s)</li>
+    <li>Rémunération ${S.remMode === 'manuel' ? 'fixée à ' + S.remManuel.map(v => eur(v)).join(' / ') + ' nets / mois' : (S.remMode === 'are' ? 'nulle en année 1 puis optimisée' : 'optimisée') + (S.remMin ? ' (minimum ' + eur(S.remMin) + ' / an)' : '')} · bénéfice distribué ${S.distrib} %</li>
+    <li>ACRE ${S.acre ? 'demandée' : 'non demandée'} · allocation : ${ch} (${eur(S.aj, 1)} bruts / jour, ${S.joursRestants} jours restants, premier versement après ${S.areDebut} mois) · fin de contrat : ${S.finContrat === 'rc' ? 'rupture conventionnelle' : 'autre'}</li>
+  </ul>`;
+}
+
+function exportCsv() {
+  if (!LAST) return;
+  const r = LAST.main;
+  const f = v => typeof v === 'number' ? (Math.round(v * 100) / 100).toString().replace('.', ',') : '"' + String(v).replace(/"/g, '""') + '"';
+  const lines = [];
+  lines.push(['Synthèse annuelle', ...r.years.map(y => yLabel(y.y))].map(f).join(';'));
+  for (const row of rowsFor(r.regime)) lines.push([row.label, ...r.years.map(row.f)].map(f).join(';'));
+  lines.push('');
+  lines.push(['Mois', 'CA HT', 'Encaissé TTC', 'Charges TTC', 'TVA reversée', 'Rémunération', 'Prélèvements', 'Cotisations', 'IS', 'Dividendes', 'Tréso société', 'ARE', 'ARCE', 'Revenus perso nets', 'Charges perso', 'Solde perso cumulé'].map(f).join(';'));
+  for (const m of r.months) lines.push([moisLabel(m.m), m.ca, m.enc, m.charges, m.tva, m.sal, m.drawG, m.cot, m.isP, m.div, m.cash, m.are, m.arce, m.inc, m.chPerso, m.cumP].map(f).join(';'));
+  const blob = new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `simulation-${view.scen}-${view.reg}.csv`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+$('#btnPrint').onclick = () => window.print();
+$('#btnEstim').onclick = () => {
+  const dr = SIM.droitsChomage(S, SIM.norm(S.params));
+  S.aj = dr.aj; S.sjr = Math.round(dr.sjr * 100) / 100;
+  if (S.age55 !== 'oui') S.joursRestants = dr.jours;
+  bindInputs(); compute();
+};
+window.addEventListener('beforeprint', () => Object.values(charts).forEach(c => c.resize()));
+window.addEventListener('afterprint', () => Object.values(charts).forEach(c => c.resize()));
+document.addEventListener('click', e => { const pnl = document.querySelector('.apanel'); if (pnl && !pnl.hidden && !e.target.closest('#alerts')) { pnl.hidden = true; const b = document.querySelector('.abtn'); if (b) b.setAttribute('aria-expanded', 'false'); } });
+
+/* Carrousel des vues */
+let slide = 0;
+const slides = [...document.querySelectorAll('.slide')];
+const tabBtns = [...document.querySelectorAll('#tabs button')];
+const visSlides = () => slides.filter(sl => !(view.mode === 'simple' && sl.hasAttribute('data-expert')));
+function go(i) {
+  const vis = visSlides();
+  slide = (i + vis.length) % vis.length;
+  const cur = vis[slide];
+  $('#track').style.transform = `translateX(-${slide * 100}%)`;
+  tabBtns.forEach(b => { const on = slides[+b.dataset.i] === cur; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; });
+  slides.forEach(sl => { const on = sl === cur; sl.inert = !on; sl.setAttribute('aria-hidden', !on); sl.classList.toggle('active', on); });
+  $('#count').textContent = (slide + 1) + ' / ' + vis.length;
+  setTimeout(() => Object.values(charts).forEach(c => c.resize()), 360);
+}
+tabBtns.forEach(b => b.onclick = () => go(visSlides().indexOf(slides[+b.dataset.i])));
+$('#prev').onclick = () => go(slide - 1);
+$('#next').onclick = () => go(slide + 1);
+document.addEventListener('keydown', e => {
+  if (e.target.closest('input,select,textarea,[contenteditable]')) return;
+  if (e.key === 'ArrowRight') go(slide + 1);
+  if (e.key === 'ArrowLeft') go(slide - 1);
+});
+let sx = null;
+$('#cview').addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse') sx = e.clientX; });
+$('#cview').addEventListener('pointerup', e => { if (sx != null && Math.abs(e.clientX - sx) > 60) go(slide + (e.clientX < sx ? 1 : -1)); sx = null; });
+go(0);
+$('#btnCsv').onclick = exportCsv;
+$('#btnReset').onclick = () => { S = clone(DEFAULTS); renderLists(); bindInputs(); compute(); };
+applyMode();
+
+renderParams();
+renderLists();
+bindInputs();
+segs();
+compute();
+</script>
+</body>
+</html>
