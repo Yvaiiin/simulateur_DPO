@@ -42,6 +42,11 @@ header.top .actions button:hover{border-color:#fff}
 /* Panneau des saisies */
 aside.inputs{min-height:0;overflow-y:auto;background:#fff;border-right:1px solid var(--line);padding:10px 12px 20px;display:flex;flex-direction:column;gap:6px}
 .inputs-hint{font-size:11.5px;color:var(--muted);margin:2px 2px 4px}
+.info{display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;padding:0;margin:0 0 0 5px;border-radius:50%;border:1px solid #b9c3d0;background:#fff;color:var(--muted);font:italic 600 10px/1 Georgia,"Times New Roman",serif;vertical-align:1px;cursor:help;flex:none}
+.info:hover,.info:focus-visible{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+.verdict .info{background:transparent;color:#fff;border-color:rgba(255,255,255,.5)}
+#tip{position:fixed;z-index:100;max-width:320px;background:var(--navy);color:#fff;font-size:12.5px;line-height:1.45;padding:9px 11px;border-radius:8px;box-shadow:0 8px 24px rgba(22,36,58,.25);pointer-events:none}
+#tip[hidden]{display:none}
 .inputs-hint.save{color:var(--ok);margin-bottom:0}
 .inputs-hint.save::before{content:"● ";font-size:9px;vertical-align:1px}
 .simple{display:flex;flex-direction:column;gap:10px}
@@ -108,7 +113,7 @@ input:focus,select:focus{outline:2px solid var(--accent-soft);border-color:var(-
 .results{min-width:0;min-height:0;display:flex;flex-direction:column;gap:8px;padding:10px 14px 12px}
 .kpis{flex:none;display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
 .kpi{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:9px 13px;min-width:0}
-.kpi .t{font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kpi .t{font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center}
 .kpi .v{font-size:21px;font-weight:650;margin:1px 0;letter-spacing:-.3px;line-height:1.25}
 .kpi .s{font-size:11.5px;color:var(--muted);line-height:1.35}
 .kpi .v.neg{color:var(--danger)} .kpi .v.pos{color:var(--ok)}
@@ -170,6 +175,7 @@ td.best{background:var(--ok-soft);font-weight:650}
 .cmpcard table{font-size:11.5px}
 .cmpcard th,.cmpcard td{padding:4px 4px}
 .cmpcard td:first-child{white-space:normal;min-width:84px}
+.cmpcard td:first-child .info,.cmpcard th .info{margin-left:3px}
 .hypgrid{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:16px;overflow:auto;font-size:12.5px}
 .hypgrid ul{margin:4px 0;padding-left:18px}
 .hypgrid li{margin:3px 0}
@@ -200,6 +206,7 @@ td.best{background:var(--ok-soft);font-weight:650}
   header.top{background:#fff;color:var(--ink);height:auto;padding:4px 0;border-bottom:2px solid var(--ink)}
   .ctrls,.actions,aside.inputs,.chead,.abtn{display:none!important}
   .verdict{background:#fff;color:var(--ink);border:1px solid var(--ink)}
+  .info,#tip{display:none!important}
   .layout{display:block}
   .results{padding:6px 0}
   .apanel{display:flex!important;position:static;box-shadow:none;max-height:none}
@@ -432,34 +439,34 @@ td.best{background:var(--ok-soft);font-weight:650}
         <section class="slide" role="tabpanel" aria-label="Vue d'ensemble">
           <div class="overview">
             <div class="pane">
-              <h2>Synthèse annuelle <small id="synthSub"></small></h2>
+              <h2 data-info="Les grands chiffres de chaque année pour le scénario, la fiscalité et l’allocation chômage sélectionnés. Le détail complet est dans l’onglet Détail annuel.">Synthèse annuelle <small id="synthSub"></small></h2>
               <div class="scroll" style="flex:none"><table id="tblSynth"></table></div>
-              <div class="chartbox tall-only"><h3>Revenus personnels mois par mois</h3><div class="cbox"><canvas id="chPerso"></canvas></div></div>
+              <div class="chartbox tall-only"><h3 data-info="Barres : ce que vous percevez réellement chaque mois (rémunération, ARE ou ARCE, dividendes en juin), après impôt. Ligne : vos charges personnelles. Barre claire = mois où vos revenus ne couvrent pas vos charges.">Revenus personnels mois par mois</h3><div class="cbox"><canvas id="chPerso"></canvas></div></div>
             </div>
             <div class="chartcol">
-              <div class="chartbox"><h3>Trésorerie mois par mois</h3><div class="cbox"><canvas id="chTreso"></canvas></div></div>
-              <div class="chartbox"><h3>Où va le chiffre d'affaires</h3><div class="cbox"><canvas id="chRep"></canvas></div></div>
+              <div class="chartbox"><h3 data-info="Ligne pleine : solde du compte bancaire de la société en fin de mois. Pointillés : votre épargne personnelle cumulée (revenus nets moins charges personnelles). Sous zéro, il manque de l’argent.">Trésorerie mois par mois</h3><div class="cbox"><canvas id="chTreso"></canvas></div></div>
+              <div class="chartbox"><h3 data-info="Répartition du chiffre d’affaires de chaque année : charges, cotisations, impôt sur les sociétés, ce qui vous est versé et ce qui reste dans la société. Une part négative signifie que des réserves ont été utilisées.">Où va le chiffre d'affaires</h3><div class="cbox"><canvas id="chRep"></canvas></div></div>
             </div>
           </div>
         </section>
 
         <section class="slide" role="tabpanel" aria-label="Détail annuel" data-expert>
-          <h2>Détail annuel <small id="detailSub"></small></h2>
+          <h2 data-info="Le compte de résultat complet de la société et le passage à votre revenu personnel, année par année.">Détail annuel <small id="detailSub"></small></h2>
           <div class="scroll"><table id="tblDetail"></table></div>
         </section>
 
         <section class="slide" role="tabpanel" aria-label="Comparaisons">
           <h2>Comparaisons <small>sur 3 ans, avec les autres réglages identiques</small></h2>
           <div class="cmp">
-            <div class="cmpcard"><h3>Scénarios</h3><div class="tw"><table id="tblScen"></table></div><div class="cbox"><canvas id="chScen"></canvas></div></div>
-            <div class="cmpcard"><h3>IS ou option IR</h3><div class="tw"><table id="tblReg"></table></div><div class="cbox"><canvas id="chReg"></canvas></div></div>
-            <div class="cmpcard"><h3>Chômage et rémunération</h3><div class="tw"><table id="tblChom"></table></div><div class="cbox"><canvas id="chChom"></canvas></div></div>
+            <div class="cmpcard"><h3 data-info="Pessimiste et optimiste appliquent les écarts de jours facturés et de TJM réglés en section 2 au scénario réaliste. Tous les autres réglages restent identiques.">Scénarios</h3><div class="tw"><table id="tblScen"></table></div><div class="cbox"><canvas id="chScen"></canvas></div></div>
+            <div class="cmpcard"><h3 data-info="IS : la société paie l’impôt sur les sociétés, vous êtes imposé sur ce qu’elle vous verse. Option IR : le bénéfice est imposé directement chez vous, qu’il soit prélevé ou non (SARL de moins de 5 ans, 5 exercices maximum).">IS ou option IR</h3><div class="tw"><table id="tblReg"></table></div><div class="cbox"><canvas id="chReg"></canvas></div></div>
+            <div class="cmpcard"><h3 data-info="ARE + rém. : ARE chaque mois et rémunération optimisée. 0 € an 1 dividendes : aucune rémunération en année 1, bénéfice distribué en juin de l’année 2. 0 € an 1 report an 2 : bénéfice gardé pour payer une rémunération plus élevée en année 2. ARCE : 60 % des droits restants versés en capital, en deux fois.">Chômage et rémunération</h3><div class="tw"><table id="tblChom"></table></div><div class="cbox"><canvas id="chChom"></canvas></div></div>
           </div>
           <p class="note">En vert : l'option la plus favorable pour votre revenu net.</p>
         </section>
 
         <section class="slide" role="tabpanel" aria-label="Détail mensuel" data-expert>
-          <h2>Détail mensuel <small>trésorerie de la société et revenus personnels</small></h2>
+          <h2 data-info="Les flux d’argent mois par mois : ce qui entre et sort du compte de la société, et ce qui vous arrive personnellement.">Détail mensuel <small>trésorerie de la société et revenus personnels</small></h2>
           <div class="scroll"><table id="tblMois"></table></div>
         </section>
 
@@ -987,6 +994,117 @@ const PARAM_DEFS = [
 ];
 
 const clone = o => JSON.parse(JSON.stringify(o));
+const escAttr = t => String(t).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+const ib = t => t ? `<button type="button" class="info" data-tip="${escAttr(t)}" aria-label="${escAttr(t)}">i</button>` : '';
+const INFO = {
+  'Chiffre d’affaires HT': 'Total facturé à vos clients sur l’année, hors TVA : TJM × jours facturés, avec la montée en charge et le mois d’août réduit.',
+  'Jours facturés': 'Jours de mission facturés aux clients sur l’année (hors prospection, administration et congés).',
+  'Charges professionnelles': 'Dépenses de la société : comptable, assurance, logiciels, déplacements, frais de démarrage… En franchise de TVA, la TVA payée sur ces achats n’est pas récupérable et s’ajoute au coût.',
+  'Résultat avant rémunération': 'Chiffre d’affaires moins charges professionnelles : ce que la société dégage avant de vous payer.',
+  'Rémunération nette': 'Ce que la société vous verse comme gérant, après cotisations sociales et avant impôt sur le revenu. Montant choisi par l’optimisation, ou par vous en mode « Je fixe ma rémunération ».',
+  'Rémunération nette du gérant': 'Ce que la société vous verse comme gérant, après cotisations sociales et avant impôt sur le revenu.',
+  'Cotisations sociales': 'Cotisations de travailleur non salarié (maladie, retraite, allocations familiales, CSG-CRDS…) dues sur votre rémunération, plus celles dues sur la part des dividendes au-delà de 10 % du capital et du compte courant. Réduction ACRE incluse la 1re année.',
+  'Cotisations sociales TNS': 'Cotisations de travailleur non salarié (maladie, retraite, allocations familiales, CSG-CRDS…) payées par la société sur votre rémunération.',
+  'dont réduction ACRE': 'Économie de cotisations grâce à l’ACRE la 1re année : 25 % des cotisations éligibles si votre revenu reste sous 75 % du plafond de la Sécurité sociale, de façon dégressive jusqu’à 100 %.',
+  'Résultat avant IS': 'Bénéfice de la société après votre rémunération et vos cotisations, sur lequel est calculé l’impôt sur les sociétés.',
+  'Impôt sur les sociétés': 'Impôt sur le bénéfice de la société : 15 % jusqu’à 42 500 €, 25 % au-delà. Payé en avril de l’année suivante dans le simulateur. Un déficit est reporté sur les bénéfices suivants.',
+  'Résultat net': 'Bénéfice après impôt sur les sociétés. Il peut être distribué en dividendes ou conservé en réserve.',
+  'Dividendes au gérant (bruts)': 'Part du bénéfice de l’année qui vous est distribuée, versée en juin de l’année suivante. Montant avant impôt et prélèvements.',
+  'Dividendes versés au gérant (en N+1)': 'Part du bénéfice de l’année qui vous est distribuée, versée en juin de l’année suivante. Montant avant impôt et prélèvements.',
+  'dont soumis aux cotisations TNS': 'Pour un gérant majoritaire, la part des dividendes qui dépasse 10 % du capital social et du compte courant supporte les cotisations TNS au lieu des prélèvements sociaux.',
+  'Cotisations sur dividendes': 'Cotisations TNS dues sur la part des dividendes au-delà de 10 % du capital et du compte courant.',
+  'Conservé dans la société (ou réserves utilisées)': 'Bénéfice gardé en réserve (positif) ou réserves des années précédentes utilisées pour vous payer (négatif).',
+  'Bénéfice (quote-part du gérant)': 'Option IR : votre part du bénéfice de la société, imposée directement chez vous.',
+  'Bénéfice après cotisations': 'Option IR : votre part du bénéfice moins les cotisations sociales, c’est-à-dire ce que vous pouvez prélever avant impôt sur le revenu.',
+  'Bénéfice imposable': 'Option IR : bénéfice soumis à l’impôt sur le revenu, après déduction des cotisations et de la CSG déductible.',
+  'Allocation chômage (ARE / ARCE)': 'ARE maintenue : allocation mensuelle réduite de 70 % de votre rémunération, cumul plafonné à 60 % des droits restants. ARCE : 60 % des droits restants en deux versements. Montants nets de CSG et de retenue retraite.',
+  'ARE perçue': 'Allocation chômage versée chaque mois pendant l’activité : allocation de base moins 70 % de votre rémunération, dans la limite de 60 % de vos droits restants. Montant net.',
+  'ARCE perçue': 'Aide à la reprise ou à la création d’entreprise : 60 % de vos droits restants, versés en deux fois (au démarrage, puis 6 mois plus tard). Montant après retenue retraite.',
+  'Impôts personnels (IR et PS)': 'Impôt sur le revenu du foyer (rémunération, allocation chômage, dividendes) et prélèvements sociaux de 18,6 % sur les dividendes.',
+  'Impôts personnels (IR)': 'Impôt sur le revenu sur votre part du bénéfice (imposée même si elle reste dans la société) et sur l’allocation chômage.',
+  'Impôt sur le revenu': 'Impôt du foyer selon le barème progressif 2026, quotient familial et décote compris, sur la rémunération, l’allocation chômage et les dividendes.',
+  'Prélèvements sociaux sur dividendes': 'CSG, CRDS et prélèvement de solidarité : 18,6 % des dividendes, hors part déjà soumise aux cotisations TNS.',
+  'Imposition des dividendes': 'Flat tax (12,8 % d’impôt) ou barème progressif après abattement de 40 % : le simulateur retient la plus favorable, sauf choix contraire en section 4.',
+  'Revenu net disponible / an': 'Ce qu’il vous reste vraiment sur l’année : rémunération, dividendes et allocation chômage, moins impôts, prélèvements et cotisations sur dividendes.',
+  'Revenu net disponible (an)': 'Ce qu’il vous reste vraiment sur l’année : rémunération, dividendes et allocation chômage, moins impôts, prélèvements et cotisations sur dividendes.',
+  'Revenu net / mois': 'Revenu net disponible de l’année divisé par 12. Les dividendes arrivent en réalité en juin de l’année suivante : voir le détail mensuel.',
+  'Revenu net mensuel moyen': 'Revenu net disponible de l’année divisé par 12. Les dividendes arrivent en réalité en juin de l’année suivante.',
+  'Charges personnelles / mois': 'Vos dépenses personnelles mensuelles saisies en section 6, augmentées de l’inflation chaque année.',
+  'Reste à vivre / mois': 'Revenu net mensuel moins vos charges personnelles. Négatif : vos revenus ne couvrent pas vos dépenses.',
+  'Trimestres de retraite': 'Trimestres de retraite de base validés grâce à vos cotisations (4 au maximum par an). Les dividendes non soumis aux cotisations n’en valident pas.',
+  'Trimestres de retraite validés': 'Trimestres de retraite de base validés grâce à vos cotisations (4 au maximum par an). Les dividendes non soumis aux cotisations n’en valident pas.',
+  // Comparaisons
+  'CA sur 3 ans': 'Chiffre d’affaires HT cumulé sur les 3 années.',
+  'Revenu net 3 ans': 'Revenu net disponible cumulé sur les 3 années : le critère principal pour comparer les options.',
+  'Net / mois, an 1': 'Revenu net mensuel moyen de la première année, souvent la plus tendue.',
+  'Net / mois moyen': 'Revenu net disponible des 3 années divisé par 36 mois.',
+  'Reste à vivre, an 1': 'Revenu net mensuel de l’année 1 moins vos charges personnelles.',
+  'Tréso au plus bas': 'Solde le plus bas du compte de la société sur les 36 mois. Négatif : un apport est nécessaire.'
+};
+const INPUT_INFO = {
+  startMonth: 'Mois du début d’activité. Chaque exercice comptable dure 12 mois à partir de ce mois.',
+  startYear: 'Année de démarrage, utilisée pour les dates du détail mensuel.',
+  capital: 'Somme apportée à la création. Elle alimente la trésorerie de départ et sert au seuil des 10 % : au-delà, les dividendes supportent les cotisations TNS.',
+  cca: 'Argent que vous prêtez à la société (compte courant d’associé). Il renforce la trésorerie, peut vous être remboursé sans impôt et compte dans le seuil des 10 % pour les dividendes.',
+  partGerant: 'Votre part du capital. Au-dessus de 50 %, vous êtes gérant majoritaire, donc travailleur non salarié (TNS). Les autres associés reçoivent le reste des dividendes.',
+  tva: 'Franchise en base : pas de TVA facturée ni récupérée tant que le CA reste sous 37 500 € (41 250 € dans l’année en cours). Assujetti : TVA à 20 % facturée aux clients, TVA sur les achats récupérée.',
+  delai: 'Temps moyen entre la facture et le paiement du client. Plus il est long, plus la société a besoin de trésorerie.',
+  tjm: 'Taux journalier moyen facturé à vos clients, hors TVA.',
+  jours: 'Jours facturés dans l’année. Un indépendant en facture souvent 120 à 180 : prospection, administration et congés ne sont pas facturés.',
+  ramp: 'Nombre de mois pour atteindre votre rythme normal au début de l’année 1 : le CA des premiers mois est réduit progressivement.',
+  aout: 'Activité en août par rapport à un mois normal. 30 % = activité très réduite, 100 % = mois normal.',
+  scen: 'Écart en % appliqué aux jours facturés et au TJM du scénario réaliste pour construire ce scénario.',
+  inflation: 'Hausse annuelle appliquée aux charges professionnelles et personnelles en années 2 et 3.',
+  remMode: 'Optimisée : le simulateur choisit la rémunération qui vous laisse le plus. Aucune en année 1 : vous vivez de l’ARE la première année. Je fixe : vous saisissez votre net mensuel.',
+  remManuel: 'Rémunération nette mensuelle que vous vous versez, avant impôt sur le revenu.',
+  remMin: 'Rémunération nette minimale imposée à l’optimisation, par exemple pour valider vos 4 trimestres de retraite chaque année.',
+  distrib: 'Part du bénéfice après impôt versée en dividendes. Le reste est conservé en réserve dans la société.',
+  divTax: 'Flat tax : 12,8 % d’impôt et 18,6 % de prélèvements sociaux. Barème : abattement de 40 % puis barème progressif. « La plus favorable » choisit pour vous chaque année.',
+  reportBenef: 'Distribué : le bénéfice de l’année 1 vous est versé en dividendes en juin de l’année 2. Conservé : il reste dans la société et finance une rémunération plus élevée en année 2.',
+  tresoSecu: 'Montant minimal que la société garde en banque. Si elle passe en dessous, l’optimisation réduit d’abord les dividendes, puis la rémunération. 0 = aucune contrainte.',
+  acre: 'Aide à la création : réduction de 25 % de certaines cotisations la première année. À demander à l’Urssaf dans les 60 jours suivant le début d’activité. Indispensable pour obtenir l’ARCE.',
+  chomage: 'ARE maintenue : allocation versée chaque mois, réduite selon votre rémunération. ARCE : 60 % de vos droits restants versés en capital, en deux fois. Les deux ne se cumulent pas.',
+  droitChomage: 'Oui si vous quittez un emploi salarié avec des droits au chômage (rupture conventionnelle, licenciement, fin de CDD).',
+  finContrat: 'Depuis le 1er septembre 2026, une rupture conventionnelle limite l’indemnisation à 15 mois avant 55 ans, contre 18 mois pour un licenciement.',
+  age55: 'À partir de 55 ans, les durées d’indemnisation sont plus longues : saisissez la durée notifiée par France Travail.',
+  ancienBrut: 'Salaire brut mensuel moyen de votre dernier emploi, primes comprises. Il sert à calculer votre allocation.',
+  moisTravailles: 'Mois travaillés sur les 24 derniers mois : ils déterminent la durée de vos droits.',
+  moisIndemnises: 'Mois d’allocation déjà perçus avant la création, déduits de vos droits.',
+  aj: 'Allocation journalière brute notifiée par France Travail, ou estimée avec le bloc ci-dessus.',
+  joursRestants: 'Nombre de jours d’indemnisation qu’il vous reste au moment de la création.',
+  areDebut: 'Nombre de mois avant le premier versement de l’ARE : 7 jours d’attente, plus les différés liés aux congés payés et aux indemnités de rupture.',
+  parts: 'Parts du foyer fiscal : 1 pour une personne seule, 2 pour un couple marié ou pacsé, plus 0,5 par enfant pour les deux premiers.',
+  sPro: 'Total mensuel de vos frais professionnels récurrents, hors TVA : comptable, assurance, logiciels, téléphone, déplacements… Les frais de démarrage sont comptés à part.',
+  sPerso: 'Total de vos dépenses personnelles mensuelles : loyer, alimentation, transport, assurances, abonnements…'
+};
+function addInputInfo() {
+  document.querySelectorAll('aside label.f, aside .yhead, aside label.check').forEach(l => {
+    if (l.querySelector('.info')) return;
+    const el = l.querySelector('[data-k], input[id], select[id]');
+    if (!el) return;
+    const key = (el.dataset.k || el.id).replace(/\.\d+$/, '').replace(/^scen\..*/, 'scen');
+    const t = INPUT_INFO[key];
+    if (!t) return;
+    const target = l.querySelector('.lt') || (l.classList.contains('yhead') ? l.querySelector('span') : null);
+    if (target) target.insertAdjacentHTML('beforeend', ib(t)); else l.insertAdjacentHTML('beforeend', ib(t));
+  });
+}
+const MOIS_INFO = {
+  'CA HT': 'Prestations réalisées et facturées dans le mois, hors TVA.',
+  'Encaissé TTC': 'Paiements reçus des clients dans le mois, TVA comprise, après le délai de paiement.',
+  'Charges TTC': 'Dépenses de la société payées dans le mois, TVA comprise.',
+  'TVA reversée': 'TVA collectée sur les encaissements moins TVA récupérable sur les achats, reversée le mois suivant.',
+  'Rémunération': 'Votre rémunération nette, versée en 12 mensualités égales.',
+  'Prélèvements': 'Option IR : votre part du bénéfice prélevée chaque mois, après cotisations.',
+  'Cotisations': 'Cotisations sociales TNS payées par la société, réparties sur les 12 mois.',
+  'IS': 'Impôt sur les sociétés de l’année précédente, payé en avril.',
+  'Dividendes': 'Dividendes de l’année précédente, versés en juin (à vous et aux autres associés).',
+  'Tréso société': 'Solde du compte bancaire de la société en fin de mois.',
+  'ARE / ARCE': 'Allocation chômage nette perçue dans le mois.',
+  'Revenus perso nets': 'Tout ce que vous percevez dans le mois, après impôt : rémunération, allocation, dividendes nets.',
+  'Charges perso': 'Vos dépenses personnelles du mois.',
+  'Solde perso cumulé': 'Somme de vos revenus nets moins vos charges personnelles depuis le démarrage : votre épargne, ou votre besoin d’épargne si négatif.'
+};
 /* Mémoire du navigateur : derniers paramètres saisis */
 const STORE_KEY = 'simulateur-sarl-dpo';
 const VIEW_DEFAULT = { scen: 'real', reg: 'IS', mode: 'expert' };
@@ -1214,7 +1332,7 @@ function renderVerdict(regs, choms) {
   }
   opts.sort((a, b) => b.t - a.t);
   const b = opts[0], sc = { pess: 'pessimiste', real: 'réaliste', opt: 'optimiste' }[view.scen];
-  $('#verdict').innerHTML = `<span class="tag">Meilleure combinaison</span><span><b>${b.reg === 'IS' ? 'IS' : 'Option IR'}${b.k === 'aucune' ? '' : ' + ' + STRATS[b.k].label}</b> · ${eur(b.r.years[0].netMois)} nets / mois en année 1, ${eur(b.t / 36)} en moyenne sur 3 ans (scénario ${sc})${opts[1] ? ` · ${eur(b.t - opts[1].t)} de plus sur 3 ans que l’option suivante` : ''}.</span>`;
+  $('#verdict').innerHTML = `<span class="tag">Meilleure combinaison${ib('Le simulateur teste IS et option IR avec chaque stratégie de chômage et de rémunération, et retient celle qui vous laisse le plus de revenu net sur 3 ans dans le scénario sélectionné.')}</span><span><b>${b.reg === 'IS' ? 'IS' : 'Option IR'}${b.k === 'aucune' ? '' : ' + ' + STRATS[b.k].label}</b> · ${eur(b.r.years[0].netMois)} nets / mois en année 1, ${eur(b.t / 36)} en moyenne sur 3 ans (scénario ${sc})${opts[1] ? ` · ${eur(b.t - opts[1].t)} de plus sur 3 ans que l’option suivante` : ''}.</span>`;
 }
 
 function renderKpis(r, pm) {
@@ -1222,18 +1340,18 @@ function renderKpis(r, pm) {
   const minCash = r.months.reduce((a, b) => b.cash < a.cash ? b : a, r.months[0]);
   const end = r.months[r.months.length - 1].cash;
   const k = [];
-  k.push({ t: 'Revenu net mensuel · année 1', v: eur(Y[0].netMois), cls: Y[0].netMois < 0 ? 'neg' : '', s: `Année 2 : ${eur(Y[1].netMois)} · Année 3 : ${eur(Y[2].netMois)}` });
-  k.push({ t: 'Reste à vivre mensuel · année 1', v: eur(Y[0].resteAVivre), cls: Y[0].resteAVivre < 0 ? 'neg' : 'pos', s: `Année 2 : ${eur(Y[1].resteAVivre)} · Année 3 : ${eur(Y[2].resteAVivre)}` });
+  k.push({ i: 'Ce qu’il vous reste en moyenne chaque mois de l’année 1, après impôts : rémunération, allocation chômage et dividendes issus du bénéfice de l’année 1.', t: 'Revenu net mensuel · année 1', v: eur(Y[0].netMois), cls: Y[0].netMois < 0 ? 'neg' : '', s: `Année 2 : ${eur(Y[1].netMois)} · Année 3 : ${eur(Y[2].netMois)}` });
+  k.push({ i: 'Revenu net mensuel moins vos charges personnelles. En vert, vos revenus couvrent vos dépenses ; en rouge, ils ne les couvrent pas.', t: 'Reste à vivre mensuel · année 1', v: eur(Y[0].resteAVivre), cls: Y[0].resteAVivre < 0 ? 'neg' : 'pos', s: `Année 2 : ${eur(Y[1].resteAVivre)} · Année 3 : ${eur(Y[2].resteAVivre)}` });
   k.push(pm.ca == null
-    ? { t: 'CA nécessaire pour vivre', v: 'hors d’atteinte', cls: 'neg', s: 'Revoyez les charges' }
-    : { t: 'CA nécessaire pour vivre (point mort)', v: eur(pm.ca), s: `TJM minimum ${eur(pm.joursY2 ? pm.ca / pm.joursY2 : NaN)} sur ${num(pm.joursY2)} jours · seuil société ${eur(pm.seuilSociete)}` });
+    ? { i: 'Même avec un chiffre d’affaires très élevé, vos revenus ne couvriraient pas vos charges personnelles.', t: 'CA nécessaire pour vivre', v: 'hors d’atteinte', cls: 'neg', s: 'Revoyez les charges' }
+    : { i: 'Chiffre d’affaires annuel minimal pour que votre revenu net couvre vos charges personnelles, en année de croisière (sans ACRE ni chômage). Le TJM minimum s’en déduit avec vos jours de l’année 2. Seuil société : CA qui couvre juste les charges et les cotisations minimales.', t: 'CA nécessaire pour vivre (point mort)', v: eur(pm.ca), s: `TJM minimum ${eur(pm.joursY2 ? pm.ca / pm.joursY2 : NaN)} sur ${num(pm.joursY2)} jours · seuil société ${eur(pm.seuilSociete)}` });
   const pr = r.pr, M = r.months.length;
   let aEnc = 0;
   for (let m = Math.max(0, M - pr.delay); m < M; m++) aEnc += pr.ca[m] * (pr.liable[m] ? 1 + r.p.tvaTaux / 100 : 1);
-  k.push({ t: 'Trésorerie société · fin année 3', v: eur(end), cls: end < 0 ? 'neg' : '',
+  k.push({ i: 'Solde du compte de la société à la fin du 36e mois. L’apport indiqué est la somme à prévoir au départ pour ne jamais passer sous la trésorerie de sécurité. Les factures à encaisser seront payées après l’horizon.', t: 'Trésorerie société · fin année 3', v: eur(end), cls: end < 0 ? 'neg' : '',
     s: (minCash.cash < (r.seuil || 0) - 1 ? `Apport supplémentaire à prévoir : ${eur((r.seuil || 0) - minCash.cash)} (point bas en ${moisLabel(minCash.m)}${r.seuil ? ', pour garder ' + eur(r.seuil) : ''})` : `Point bas : ${eur(minCash.cash)} en ${moisLabel(minCash.m)}`) +
       (aEnc > 0.5 ? ` · plus ${eur(aEnc)} de factures à encaisser` : '') });
-  $('#kpis').innerHTML = k.map(x => `<div class="kpi"><div class="t">${x.t}</div><div class="v ${x.cls || ''}">${x.v}</div><div class="s">${x.s}</div></div>`).join('');
+  $('#kpis').innerHTML = k.map(x => `<div class="kpi"><div class="t">${x.t}${ib(x.i)}</div><div class="v ${x.cls || ''}">${x.v}</div><div class="s">${x.s}</div></div>`).join('');
 }
 
 function renderAlerts(r) {
@@ -1342,7 +1460,7 @@ function fillTable(el, r, rowsDef, noTotal) {
     const fm = row.fmt || eur;
     const isNum = typeof vals[0] === 'number';
     const total = isNum && !/mensuel|\/ mois|Trimestres|Jours/.test(row.label) ? vals.reduce((a, b) => a + b, 0) : null;
-    h += `<tr class="${row.cls || ''}"><td>${row.label}</td>` + vals.map(v => `<td class="${isNum && v < -0.5 && /^(Résultat|Reste|Revenu net|Bénéfice)/.test(row.label) ? 'neg' : ''}">${fm(v)}</td>`).join('') +
+    h += `<tr class="${row.cls || ''}"><td>${row.label}${ib(INFO[row.label])}</td>` + vals.map(v => `<td class="${isNum && v < -0.5 && /^(Résultat|Reste|Revenu net|Bénéfice)/.test(row.label) ? 'neg' : ''}">${fm(v)}</td>`).join('') +
       (noTotal ? '' : `<td>${total == null ? (/Jours/.test(row.label) ? num(vals.reduce((a, b) => a + b, 0)) : '') : fm(total)}</td>`) + '</tr>';
   }
   el.innerHTML = h + '</tbody>';
@@ -1361,11 +1479,11 @@ function tot(r) {
 }
 function cmpTable(el, cols, rows) {
   const T = cols.map(c => tot(c.r));
-  let h = '<thead><tr><th></th>' + cols.map(c => `<th>${c.name}</th>`).join('') + '</tr></thead><tbody>';
+  let h = '<thead><tr><th></th>' + cols.map(c => `<th>${c.name}${ib(c.info)}</th>`).join('') + '</tr></thead><tbody>';
   for (const [label, key, best] of rows) {
     const vals = T.map(t => t[key]);
     const bi = best ? vals.indexOf(Math.max(...vals)) : -1;
-    h += `<tr><td>${label}</td>` + vals.map((v, i) => `<td class="${i === bi ? 'best' : ''}${v < 0 ? ' neg' : ''}">${eur(v)}</td>`).join('') + '</tr>';
+    h += `<tr><td>${label}${ib(INFO[label])}</td>` + vals.map((v, i) => `<td class="${i === bi ? 'best' : ''}${v < 0 ? ' neg' : ''}">${eur(v)}</td>`).join('') + '</tr>';
   }
   el.innerHTML = h + '</tbody>';
 }
@@ -1374,7 +1492,7 @@ function renderCompare(scens, regs, choms) {
     [['CA sur 3 ans', 'ca'], ['Revenu net 3 ans', 'net'], ['Net / mois, an 1', 'y1'], ['Reste à vivre, an 1', 'rav1'], ['Tréso au plus bas', 'minCash']]);
   cmpTable($('#tblReg'), [{ name: 'IS', r: regs.IS }, { name: 'Option IR', r: regs.IR }],
     [['Revenu net 3 ans', 'net', true], ['Net / mois moyen', 'mois', true], ['Net / mois, an 1', 'y1', true], ['Tréso au plus bas', 'minCash']]);
-  cmpTable($('#tblChom'), [{ name: 'ARE<br>+ rém.', r: choms.ARE }, { name: '0 € an 1<br>dividendes', r: choms.ARE0 }, { name: '0 € an 1<br>report an 2', r: choms.ARE0R }, { name: 'ARCE', r: choms.ARCE }],
+  cmpTable($('#tblChom'), [{ name: 'ARE<br>+ rém.', r: choms.ARE, info: 'ARE chaque mois et rémunération optimisée dès l’année 1.' }, { name: '0 € an 1<br>dividendes', r: choms.ARE0, info: 'Aucune rémunération en année 1 pour toucher l’ARE complète ; le bénéfice de l’année 1 est distribué en dividendes en juin de l’année 2.' }, { name: '0 € an 1<br>report an 2', r: choms.ARE0R, info: 'Aucune rémunération en année 1 ; le bénéfice reste dans la société et finance une rémunération plus élevée en année 2.' }, { name: 'ARCE', r: choms.ARCE, info: '60 % de vos droits restants versés en capital, en deux fois, à la place de l’ARE mensuelle. Rémunération optimisée.' }],
     [['Revenu net 3 ans', 'net', true], ['Net / mois, an 1', 'y1', true], ['Reste à vivre, an 1', 'rav1', true], ['Tréso au plus bas', 'minCash', true]]);
   if (!window.Chart) return;
   const mini = (key, canvas, series) => {
@@ -1395,7 +1513,7 @@ function renderMonths(r) {
   const cols = [['Mois', m => moisLabel(m.m), 1], ['CA HT', m => m.ca], ['Encaissé TTC', m => m.enc], ['Charges TTC', m => -m.charges], ['TVA reversée', m => -m.tva],
     IS ? ['Rémunération', m => -m.sal] : ['Prélèvements', m => -m.drawG], ['Cotisations', m => -m.cot], ...(IS ? [['IS', m => -m.isP], ['Dividendes', m => -m.div]] : []),
     ['Tréso société', m => m.cash], ['ARE / ARCE', m => m.are + m.arce], ['Revenus perso nets', m => m.inc], ['Charges perso', m => -m.chPerso], ['Solde perso cumulé', m => m.cumP]];
-  let h = '<thead><tr>' + cols.map(c => `<th>${c[0]}</th>`).join('') + '</tr></thead><tbody>';
+  let h = '<thead><tr>' + cols.map(c => `<th>${c[0]}${ib(MOIS_INFO[c[0]])}</th>`).join('') + '</tr></thead><tbody>';
   for (const m of r.months) h += `<tr class="${m.m % 12 === 0 && m.m ? 'sep' : ''}">` + cols.map(c => { const v = c[1](m); return c[2] ? `<td>${v}${m.liable ? '' : ''}</td>` : `<td class="${/Tréso|cumulé/.test(c[0]) && v < 0 ? 'neg' : ''}">${eur(v)}</td>`; }).join('') + '</tr>';
   $('#tblMois').innerHTML = h + '</tbody>';
 }
@@ -1486,6 +1604,35 @@ window.addEventListener('beforeprint', () => Object.values(charts).forEach(c => 
 window.addEventListener('afterprint', () => Object.values(charts).forEach(c => c.resize()));
 document.addEventListener('click', e => { const pnl = document.querySelector('.apanel'); if (pnl && !pnl.hidden && !e.target.closest('#alerts')) { pnl.hidden = true; const b = document.querySelector('.abtn'); if (b) b.setAttribute('aria-expanded', 'false'); } });
 
+/* Infobulles « i » */
+document.querySelectorAll('[data-info]').forEach(el => {
+  const sm = el.querySelector('small');
+  if (sm) sm.insertAdjacentHTML('beforebegin', ib(el.dataset.info)); else el.insertAdjacentHTML('beforeend', ib(el.dataset.info));
+});
+const tip = document.createElement('div');
+tip.id = 'tip'; tip.setAttribute('role', 'tooltip'); tip.hidden = true;
+document.body.appendChild(tip);
+let tipFor = null, tipPinned = false;
+function showTip(el, pin) {
+  tip.textContent = el.dataset.tip; tip.hidden = false; tipFor = el; tipPinned = !!pin;
+  const r = el.getBoundingClientRect(), tw = tip.offsetWidth, th = tip.offsetHeight;
+  const x = Math.max(8, Math.min(r.left + r.width / 2 - tw / 2, innerWidth - tw - 8));
+  let y = r.bottom + 8; if (y + th > innerHeight - 8) y = r.top - th - 8;
+  tip.style.left = x + 'px'; tip.style.top = Math.max(8, y) + 'px';
+}
+function hideTip() { tip.hidden = true; tipFor = null; tipPinned = false; }
+document.addEventListener('mouseover', e => { const b = e.target.closest('.info'); if (b && !tipPinned) showTip(b); });
+document.addEventListener('mouseout', e => { const b = e.target.closest('.info'); if (b && tipFor === b && !tipPinned) hideTip(); });
+document.addEventListener('focusin', e => { const b = e.target.closest('.info'); if (b) showTip(b); });
+document.addEventListener('focusout', e => { if (e.target.closest('.info') && !tipPinned) hideTip(); });
+document.addEventListener('click', e => {
+  const b = e.target.closest('.info');
+  if (b) { e.preventDefault(); e.stopPropagation(); if (tipFor === b && tipPinned) hideTip(); else showTip(b, true); }
+  else if (!tip.hidden) hideTip();
+}, true);
+document.addEventListener('keydown', e => { if (e.key === 'Escape') hideTip(); });
+document.addEventListener('scroll', () => { if (!tip.hidden) hideTip(); }, true);
+
 /* Carrousel des vues */
 let slide = 0;
 const slides = [...document.querySelectorAll('.slide')];
@@ -1530,6 +1677,7 @@ function confirmReset() {
 applyMode();
 
 renderParams();
+addInputInfo();
 renderLists();
 bindInputs();
 segs();
